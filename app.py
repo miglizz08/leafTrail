@@ -76,16 +76,16 @@ def expense_period_payload(expenses, period, today, selected_week=0):
         range_label = today.strftime("%d/%m/%Y")
         table_mode = "expenses"
     elif period == "weekly":
-        selected_week = selected_week or min((today.day - 1) // 7 + 1, 5)
+        selected_week = selected_week or min((today.day - 1) // 7 + 1, 4)
         week_start = month_start + timedelta(days=(selected_week - 1) * 7)
-        week_end = min(week_start + timedelta(days=6), month_end)
+        week_end = month_end if selected_week == 4 else min(week_start + timedelta(days=6), month_end)
         selected_expenses = [item for item in serialized if week_start.isoformat() <= item["date"] <= week_end.isoformat()]
         for item in selected_expenses:
             category_totals[item["category"]] += Decimal(str(item["amount"]))
         chart = []
-        for week_number in range(1, 6):
+        for week_number in range(1, 5):
             start = month_start + timedelta(days=(week_number - 1) * 7)
-            end = min(start + timedelta(days=6), month_end)
+            end = month_end if week_number == 4 else min(start + timedelta(days=6), month_end)
             amount = sum((Decimal(str(item["amount"])) for item in serialized if start.isoformat() <= item["date"] <= end.isoformat()), Decimal("0.00"))
             chart.append({"label": f"Sem {week_number}", "value": float(amount)})
         range_label = f"{week_start.day:02d}–{week_end.day:02d}/{today.month:02d}"
@@ -153,8 +153,8 @@ def dashboard_api():
         selected_week = int(request.args.get("week", "0"))
     except ValueError:
         return jsonify({"error": "Semana inválida."}), 400
-    if not 0 <= selected_week <= 5:
-        return jsonify({"error": "Semana deve estar entre 1 e 5."}), 400
+    if not 0 <= selected_week <= 4:
+        return jsonify({"error": "Semana deve estar entre 1 e 4."}), 400
 
     today = local_today()
     month_start = today.replace(day=1)
@@ -185,7 +185,7 @@ def dashboard_api():
             connection.close()
 
     if period == "weekly" and selected_week == 0:
-        selected_week = min((today.day - 1) // 7 + 1, 5)
+        selected_week = min((today.day - 1) // 7 + 1, 4)
     return jsonify(expense_period_payload(expenses, period, today, selected_week))
 
 
