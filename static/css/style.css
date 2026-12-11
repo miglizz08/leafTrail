@@ -990,6 +990,10 @@ select option {
 
 @media (max-width: 480px) {
   .dashboard-kpis { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-kpi { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .dashboard-kpi span { grid-column: 1; grid-row: 1; }
+  .dashboard-kpi small { grid-column: 1; grid-row: 2; }
+  .dashboard-kpi strong { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; font-size: clamp(13px, 4.2vw, 16px); }
 }
 
 @media (max-width: 767px) {
