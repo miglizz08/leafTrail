@@ -92,7 +92,7 @@
 
     let options;
     if (state.period === "daily") {
-      options = { ...shared, series: data.chart.map((item) => item.value), labels: data.chart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: true, name: { show: true, color: "#a4a4af" }, value: { show: true, color: "#f5f5f7", formatter: (value) => formatter.format(value) }, total: { show: true, label: "Total hoje", color: "#a4a4af", formatter: () => formatter.format(data.total) } } } } } };
+      options = { ...shared, series: data.chart.map((item) => item.value), labels: data.chart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
     } else if (state.period === "weekly") {
       options = { ...shared, series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 7, columnWidth: "42%", distributed: true } }, colors: data.chart.map((_item, index) => index === state.week - 1 ? "#6c4ef7" : "#292735"), states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
     } else {
