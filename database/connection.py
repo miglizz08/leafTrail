@@ -43,3 +43,26 @@ def get_connection():
         return connection
     except (OSError, sqlite3.Error) as error:
         raise DatabaseConfigurationError("Não foi possível abrir o banco SQLite.") from error
+
+
+def init_db(database_path=None):
+    """Create and validate the SQLite schema during application startup."""
+    path = Path(database_path or get_database_path()).expanduser().resolve()
+    try:
+        os.makedirs(path.parent, exist_ok=True)
+        schema_path = Path(__file__).with_name("schema.sql")
+        connection = sqlite3.connect(path)
+        connection.row_factory = sqlite3.Row
+        try:
+            connection.executescript(schema_path.read_text(encoding="utf-8"))
+            required_columns = {"id", "data", "valor", "categoria", "descricao"}
+            actual_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(gastos)")
+            }
+            if not required_columns.issubset(actual_columns):
+                raise DatabaseConfigurationError("A tabela gastos está com estrutura inválida.")
+        finally:
+            connection.close()
+    except (OSError, sqlite3.Error) as error:
+        raise DatabaseConfigurationError("Não foi possível inicializar o banco SQLite.") from error
+    return path
