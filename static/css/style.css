@@ -160,10 +160,13 @@ select:focus-visible {
 
 .top-header {
   display: flex;
+  width: 100%;
+  max-width: 1196px;
   align-items: center;
   justify-content: space-between;
   gap: 20px;
   padding: 32px 48px;
+  margin: 0 auto;
 }
 
 .tag {
