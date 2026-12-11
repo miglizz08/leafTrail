@@ -91,6 +91,12 @@ def expense_period_payload(expenses, period, today, selected_week=0):
         table_mode = "expenses"
 
     total = sum((Decimal(str(item["amount"])) for item in selected_expenses), Decimal("0.00"))
+    current_month_total = month_totals[today.strftime("%Y-%m")]
+    previous_month_date = (month_start - timedelta(days=1)).replace(day=1)
+    previous_month_total = month_totals[previous_month_date.strftime("%Y-%m")]
+    month_change_pct = None
+    if previous_month_total:
+        month_change_pct = float((current_month_total - previous_month_total) / previous_month_total * 100)
     categories = [
         {"key": key, "label": CATEGORY_LABELS.get(key, key), "total": float(value)}
         for key, value in sorted(category_totals.items(), key=lambda item: item[1], reverse=True)
@@ -106,6 +112,7 @@ def expense_period_payload(expenses, period, today, selected_week=0):
         "categories": categories,
         "expenses": selected_expenses,
         "table_mode": table_mode,
+        "month_change_pct": month_change_pct,
     }
 
 

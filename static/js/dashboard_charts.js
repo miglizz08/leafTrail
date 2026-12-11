@@ -125,6 +125,13 @@
       if (!response.ok) throw new Error(data.error || "Falha ao carregar o dashboard.");
       if (requestId !== state.request) return;
       setText("[data-range-label]", data.range_label);
+      const changeBadge = document.querySelector("[data-period-change]");
+      changeBadge.hidden = period !== "monthly" || data.month_change_pct === null;
+      if (!changeBadge.hidden) {
+        const change = data.month_change_pct;
+        changeBadge.textContent = `${change > 0 ? "+" : ""}${change.toFixed(1)}% vs. mês anterior`;
+        changeBadge.classList.toggle("is-negative", change < 0);
+      }
       setText("[data-table-count]", `${data.expense_count} ${data.expense_count === 1 ? "lançamento" : "lançamentos"}`);
       document.querySelectorAll("[data-period]").forEach((button) => {
         const active = button.dataset.period === period;
