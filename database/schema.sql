@@ -1,20 +1,13 @@
-CREATE DATABASE IF NOT EXISTS leaftrail
-  CHARACTER SET utf8mb4
-  COLLATE utf8mb4_unicode_ci;
-
-USE leaftrail;
-
 CREATE TABLE IF NOT EXISTS gastos (
-  id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
   data DATE NOT NULL,
-  valor DECIMAL(10, 2) NOT NULL,
-  categoria ENUM(
+  valor NUMERIC NOT NULL CHECK (valor > 0),
+  categoria TEXT NOT NULL CHECK (categoria IN (
     'alimentacao',
     'transporte',
     'lazer',
     'contas_assinaturas',
     'outros'
-  ) NOT NULL,
-  descricao VARCHAR(255) NULL,
-  CONSTRAINT chk_gastos_valor_positivo CHECK (valor > 0)
-) ENGINE=InnoDB;
+  )),
+  descricao TEXT CHECK (descricao IS NULL OR length(descricao) <= 255)
+);
