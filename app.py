@@ -159,7 +159,7 @@ def dashboard_api():
     connection = None
     cursor = None
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute(
             """SELECT id, descricao, categoria, data, valor
@@ -246,7 +246,7 @@ def dashboard():
     cursor = None
 
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute(
             """
@@ -307,7 +307,7 @@ def novo_gasto():
     cursor = None
 
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute(
             """
@@ -341,7 +341,7 @@ def editar_gasto(expense_id):
 
     if request.method == "GET":
         try:
-            connection = get_connection()
+            connection = get_connection(app.config["DATABASE_PATH"])
             cursor = connection.cursor()
             cursor.execute(
                 "SELECT id, descricao, categoria, data, valor FROM gastos WHERE id = ?",
@@ -381,7 +381,7 @@ def editar_gasto(expense_id):
         )
 
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute(
             "SELECT id FROM gastos WHERE id = ?",
@@ -424,7 +424,7 @@ def excluir_gasto(expense_id):
     cursor = None
 
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute("DELETE FROM gastos WHERE id = ?", (expense_id,))
 
