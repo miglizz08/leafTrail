@@ -7,10 +7,12 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import sqlite3
 from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
 
-from database.connection import DatabaseConfigurationError, get_connection
+from database.connection import DatabaseConfigurationError, get_connection, get_database_path, init_db
 
 
 app = Flask(__name__)
+app.config["DATABASE_PATH"] = get_database_path()
+init_db(app.config["DATABASE_PATH"])
 
 CATEGORIES = {
     "alimentacao",
