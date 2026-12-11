@@ -2,7 +2,7 @@ import re
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import mysql.connector
 from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
@@ -26,10 +26,15 @@ CATEGORY_LABELS = {
     "contas_assinaturas": "Contas & Assinaturas",
     "outros": "Outros",
 }
-LOCAL_TIMEZONE = ZoneInfo("America/Sao_Paulo")
+try:
+    LOCAL_TIMEZONE = ZoneInfo("America/Sao_Paulo")
+except ZoneInfoNotFoundError:
+    LOCAL_TIMEZONE = None
 
 
 def local_today():
+    if LOCAL_TIMEZONE is None:
+        return date.today()
     return datetime.now(LOCAL_TIMEZONE).date()
 
 
