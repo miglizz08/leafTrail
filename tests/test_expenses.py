@@ -133,6 +133,29 @@ def test_weekly_api_rejects_week_five(client):
     assert response.status_code == 400
 
 
+def test_monthly_api_returns_six_months_and_previous_month_comparison(
+    client, database_path, monkeypatch
+):
+    today = date(2026, 6, 30)
+    monkeypatch.setattr(app_module, "local_today", lambda: today)
+    insert_expense(database_path, date(2026, 1, 15), "5.00", description="Janeiro")
+    insert_expense(database_path, date(2026, 5, 4), "10.00", description="Maio")
+    insert_expense(database_path, date(2026, 6, 3), "25.00", description="Junho")
+    insert_expense(database_path, date(2025, 12, 20), "100.00", description="Fora da janela")
+
+    response = client.get("/api/dashboard?period=monthly")
+    payload = response.get_json()
+
+    assert response.status_code == 200
+    assert payload["total"] == 25.0
+    assert [item["date"] for item in payload["chart"]] == [
+        "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"
+    ]
+    assert [item["value"] for item in payload["chart"]] == [5.0, 0, 0, 0, 10.0, 25.0]
+    assert payload["month_change_pct"] == 150.0
+    assert [item["description"] for item in payload["expenses"]] == ["Junho"]
+
+
 def test_dashboard_api_rejects_unknown_period(client):
     response = client.get("/api/dashboard?period=yearly")
 
