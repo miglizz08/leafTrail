@@ -986,7 +986,7 @@ select option {
 .impact-track { height: 6px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: var(--color-surface-raised); }
 .impact-track span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); box-shadow: 0 0 12px rgba(108, 78, 247, .5); }
 .chart-tooltip { padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 12px 32px rgba(0,0,0,.35); }
-.apexcharts-tooltip { border: 1px solid var(--color-border) !important; background: var(--color-surface) !important; color: var(--color-text) !important; box-shadow: 0 12px 32px rgba(0,0,0,.4) !important; }
+.apexcharts-tooltip { border: 1px solid rgba(139, 92, 246, 0.45) !important; background: rgba(30, 27, 46, 0.94) !important; backdrop-filter: blur(8px); color: #fff !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), 0 0 18px rgba(139, 92, 246, 0.12) !important; }
 
 @media (max-width: 480px) {
   .dashboard-kpis { grid-template-columns: minmax(0, 1fr); }
