@@ -156,6 +156,17 @@ def test_monthly_api_returns_six_months_and_previous_month_comparison(
     assert [item["description"] for item in payload["expenses"]] == ["Junho"]
 
 
+def test_dashboard_displays_expenses_from_older_periods(client, database_path, monkeypatch):
+    monkeypatch.setattr(app_module, "local_today", lambda: date(2026, 6, 30))
+    insert_expense(database_path, date(2024, 1, 2), "23.50", description="Gasto antigo")
+
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert b"Gasto antigo" in response.data
+    assert "R$ 23,50".encode() in response.data
+
+
 def test_dashboard_api_rejects_unknown_period(client):
     response = client.get("/api/dashboard?period=yearly")
 
