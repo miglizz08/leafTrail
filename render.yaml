@@ -2,7 +2,14 @@ services:
   - type: web
     name: leaftrail
     runtime: python
-    plan: free
+    plan: starter
     branch: layout-novo-gasto
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
+    disk:
+      name: leaftrail-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATABASE_PATH
+        value: /var/data/leaf_trail.db
