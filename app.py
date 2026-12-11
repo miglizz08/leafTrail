@@ -51,6 +51,13 @@ def serialize_expense(expense):
     }
 
 
+def expense_from_row(row):
+    expense = dict(row)
+    if isinstance(expense["data"], str):
+        expense["data"] = date.fromisoformat(expense["data"])
+    return expense
+
+
 def expense_period_payload(expenses, period, today, selected_week=0):
     serialized = [serialize_expense(expense) for expense in expenses]
     category_totals = defaultdict(Decimal)
@@ -165,9 +172,9 @@ def dashboard_api():
             """SELECT id, descricao, categoria, data, valor
                FROM gastos WHERE data >= ? AND data <= ?
                ORDER BY data DESC, id DESC""",
-            (start_date, today),
+            (start_date.isoformat(), today.isoformat()),
         )
-        expenses = [dict(row) for row in cursor.fetchall()]
+        expenses = [expense_from_row(row) for row in cursor.fetchall()]
     except (sqlite3.Error, DatabaseConfigurationError):
         app.logger.exception("Não foi possível carregar os dados da dashboard.")
         return jsonify({"error": "Não foi possível carregar os dados."}), 503
@@ -255,7 +262,7 @@ def dashboard():
             ORDER BY data DESC, id DESC
             """
         )
-        expenses = [dict(row) for row in cursor.fetchall()]
+        expenses = [expense_from_row(row) for row in cursor.fetchall()]
 
         cursor.execute(
             "SELECT COALESCE(SUM(valor), 0) AS total, COUNT(*) AS expense_count FROM gastos"
@@ -360,7 +367,7 @@ def editar_gasto(expense_id):
         if expense is None:
             abort(404)
 
-        expense = dict(expense)
+        expense = expense_from_row(expense)
         expense["data"] = expense["data"].isoformat()
         return render_template(
             "novo_gasto.html",
