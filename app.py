@@ -4,7 +4,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-import mysql.connector
+import sqlite3
 from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
 
 from database.connection import DatabaseConfigurationError, get_connection
@@ -158,21 +158,21 @@ def dashboard_api():
     cursor = None
     try:
         connection = get_connection()
-        cursor = connection.cursor(dictionary=True)
+        cursor = connection.cursor()
         cursor.execute(
             """SELECT id, descricao, categoria, data, valor
-               FROM gastos WHERE data >= %s AND data <= %s
+               FROM gastos WHERE data >= ? AND data <= ?
                ORDER BY data DESC, id DESC""",
             (start_date, today),
         )
-        expenses = cursor.fetchall()
-    except (mysql.connector.Error, DatabaseConfigurationError):
+        expenses = [dict(row) for row in cursor.fetchall()]
+    except (sqlite3.Error, DatabaseConfigurationError):
         app.logger.exception("Não foi possível carregar os dados da dashboard.")
         return jsonify({"error": "Não foi possível carregar os dados."}), 503
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     if period == "weekly" and selected_week == 0:
@@ -245,7 +245,7 @@ def dashboard():
 
     try:
         connection = get_connection()
-        cursor = connection.cursor(dictionary=True)
+        cursor = connection.cursor()
         cursor.execute(
             """
             SELECT id, descricao, categoria, data, valor
@@ -253,22 +253,22 @@ def dashboard():
             ORDER BY data DESC, id DESC
             """
         )
-        expenses = cursor.fetchall()
+        expenses = [dict(row) for row in cursor.fetchall()]
 
         cursor.execute(
             "SELECT COALESCE(SUM(valor), 0) AS total, COUNT(*) AS expense_count FROM gastos"
         )
-        totals = cursor.fetchone()
+        totals = dict(cursor.fetchone())
         total = totals["total"]
         expense_count = totals["expense_count"]
 
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         app.logger.exception("Não foi possível carregar os gastos do banco de dados.")
         return render_template("dashboard.html", db_error=True), 503
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return render_template(
@@ -310,12 +310,12 @@ def novo_gasto():
         cursor.execute(
             """
             INSERT INTO gastos (data, valor, categoria, descricao)
-            VALUES (%s, %s, %s, %s)
+            VALUES (?, ?, ?, ?)
             """,
-            (expense_date, amount, category, description),
+            (expense_date.isoformat(), str(amount), category, description),
         )
         connection.commit()
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível salvar o gasto no banco de dados.")
@@ -326,7 +326,7 @@ def novo_gasto():
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return redirect(url_for("dashboard", salvo=1))
@@ -340,24 +340,25 @@ def editar_gasto(expense_id):
     if request.method == "GET":
         try:
             connection = get_connection()
-            cursor = connection.cursor(dictionary=True)
+            cursor = connection.cursor()
             cursor.execute(
-                "SELECT id, descricao, categoria, data, valor FROM gastos WHERE id = %s",
+                "SELECT id, descricao, categoria, data, valor FROM gastos WHERE id = ?",
                 (expense_id,),
             )
             expense = cursor.fetchone()
-        except (mysql.connector.Error, DatabaseConfigurationError):
+        except (sqlite3.Error, DatabaseConfigurationError):
             app.logger.exception("Não foi possível carregar o gasto para edição.")
             return "Não foi possível carregar o gasto.", 503
         finally:
             if cursor is not None:
                 cursor.close()
-            if connection is not None and connection.is_connected():
+            if connection is not None:
                 connection.close()
 
         if expense is None:
             abort(404)
 
+        expense = dict(expense)
         expense["data"] = expense["data"].isoformat()
         return render_template(
             "novo_gasto.html",
@@ -381,7 +382,7 @@ def editar_gasto(expense_id):
         connection = get_connection()
         cursor = connection.cursor()
         cursor.execute(
-            "SELECT id FROM gastos WHERE id = %s",
+            "SELECT id FROM gastos WHERE id = ?",
             (expense_id,),
         )
         if cursor.fetchone() is None:
@@ -390,13 +391,13 @@ def editar_gasto(expense_id):
         cursor.execute(
             """
             UPDATE gastos
-            SET data = %s, valor = %s, categoria = %s, descricao = %s
-            WHERE id = %s
+            SET data = ?, valor = ?, categoria = ?, descricao = ?
+            WHERE id = ?
             """,
-            (expense_date, amount, category, description, expense_id),
+            (expense_date.isoformat(), str(amount), category, description, expense_id),
         )
         connection.commit()
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível atualizar o gasto no banco de dados.")
@@ -409,7 +410,7 @@ def editar_gasto(expense_id):
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return redirect(url_for("dashboard", atualizado=1))
@@ -423,13 +424,13 @@ def excluir_gasto(expense_id):
     try:
         connection = get_connection()
         cursor = connection.cursor()
-        cursor.execute("DELETE FROM gastos WHERE id = %s", (expense_id,))
+        cursor.execute("DELETE FROM gastos WHERE id = ?", (expense_id,))
 
         if cursor.rowcount == 0:
             abort(404)
 
         connection.commit()
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível excluir o gasto do banco de dados.")
@@ -437,7 +438,7 @@ def excluir_gasto(expense_id):
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return redirect(url_for("dashboard"))
