@@ -139,3 +139,24 @@ def test_dashboard_api_rejects_unknown_period():
 
     assert response.status_code == 400
     assert response.get_json()["error"] == "Período inválido."
+
+
+def test_dashboard_api_groups_selected_week_by_category(monkeypatch):
+    today = app_module.local_today()
+    expenses = [{
+        "id": 8,
+        "descricao": "Ônibus",
+        "categoria": "transporte",
+        "data": today,
+        "valor": Decimal("5.00"),
+    }]
+    monkeypatch.setattr(app_module, "get_connection", lambda: FakeConnection(expenses, Decimal("5.00")))
+    app_module.app.config["TESTING"] = True
+
+    response = app_module.app.test_client().get("/api/dashboard?period=weekly")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["table_mode"] == "categories"
+    assert payload["categories"] == [{"key": "transporte", "label": "Transporte", "total": 5.0}]
+    assert payload["expenses"][0]["description"] == "Ônibus"
