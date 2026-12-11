@@ -154,6 +154,9 @@
       document.querySelector(`[data-kpi-count="${period}"]`).textContent = `${data.expense_count} lançamentos`;
       updateTable(data);
       drawChart(data);
+      state.rangeLabel = data.range_label;
+      state.committedPeriod = period;
+      state.committedWeek = week;
     } catch (error) {
       if (requestId === state.request) {
         const row = document.createElement("tr");
