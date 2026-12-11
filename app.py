@@ -122,6 +122,52 @@ def format_expense_date(value):
     return f"{value.day:02d} {month_names[value.month - 1]} {value.year}"
 
 
+@app.route("/api/dashboard")
+def dashboard_api():
+    period = request.args.get("period", "daily")
+    if period not in {"daily", "weekly", "monthly"}:
+        return jsonify({"error": "Período inválido."}), 400
+
+    try:
+        selected_week = int(request.args.get("week", "0"))
+    except ValueError:
+        return jsonify({"error": "Semana inválida."}), 400
+    if not 0 <= selected_week <= 5:
+        return jsonify({"error": "Semana deve estar entre 1 e 5."}), 400
+
+    today = local_today()
+    month_start = today.replace(day=1)
+    six_month_start = (month_start.replace(day=1) - timedelta(days=1)).replace(day=1)
+    for _ in range(4):
+        six_month_start = (six_month_start - timedelta(days=1)).replace(day=1)
+    start_date = today if period == "daily" else month_start if period == "weekly" else six_month_start
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute(
+            """SELECT id, descricao, categoria, data, valor
+               FROM gastos WHERE data >= %s AND data <= %s
+               ORDER BY data DESC, id DESC""",
+            (start_date, today),
+        )
+        expenses = cursor.fetchall()
+    except (mysql.connector.Error, DatabaseConfigurationError):
+        app.logger.exception("Não foi possível carregar os dados da dashboard.")
+        return jsonify({"error": "Não foi possível carregar os dados."}), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None and connection.is_connected():
+            connection.close()
+
+    if period == "weekly" and selected_week == 0:
+        selected_week = min((today.day - 1) // 7 + 1, 5)
+    return jsonify(expense_period_payload(expenses, period, today, selected_week))
+
+
 def validate_expense(form):
     description = form.get("descricao", "").strip()
     raw_amount = form.get("valor", "").strip()
