@@ -23,7 +23,7 @@ def get_connection():
     """Open the persistent SQLite database, creating its directory and schema."""
     database_path = get_database_path()
     try:
-        database_path.parent.mkdir(parents=True, exist_ok=True)
+        os.makedirs(database_path.parent, exist_ok=True)
         connection = sqlite3.connect(database_path, detect_types=sqlite3.PARSE_DECLTYPES)
         connection.row_factory = sqlite3.Row
         connection.execute("PRAGMA foreign_keys = ON")
