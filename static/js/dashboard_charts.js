@@ -19,6 +19,14 @@
     if (element) element.textContent = value;
   }
 
+  function setActivePeriod(period) {
+    root.querySelectorAll("[data-period]").forEach((button) => {
+      const active = button.dataset.period === period;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+  }
+
   function updateTable(data) {
     if (!tableBody) return;
     tableBody.replaceChildren();
@@ -133,11 +141,7 @@
         changeBadge.classList.toggle("is-negative", change < 0);
       }
       setText("[data-table-count]", `${data.expense_count} ${data.expense_count === 1 ? "lançamento" : "lançamentos"}`);
-      document.querySelectorAll("[data-period]").forEach((button) => {
-        const active = button.dataset.period === period;
-        button.classList.toggle("is-active", active);
-        button.setAttribute("aria-selected", String(active));
-      });
+      setActivePeriod(period);
       document.querySelector(`[data-kpi-total="${period}"]`).textContent = formatter.format(data.total);
       document.querySelector(`[data-kpi-count="${period}"]`).textContent = `${data.expense_count} lançamentos`;
       updateTable(data);
@@ -156,7 +160,10 @@
 
   root.addEventListener("click", (event) => {
     const tab = event.target.closest("[data-period]");
-    if (tab) loadPeriod(tab.dataset.period, tab.dataset.period === "weekly" ? initialWeek : 1);
+    if (tab) {
+      setActivePeriod(tab.dataset.period);
+      loadPeriod(tab.dataset.period, tab.dataset.period === "weekly" ? initialWeek : 1);
+    }
   });
   root.addEventListener("keydown", (event) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
