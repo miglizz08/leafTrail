@@ -1,9 +1,11 @@
 import re
-from datetime import date, datetime
+from collections import defaultdict
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo
 
 import mysql.connector
-from flask import Flask, abort, redirect, render_template, request, url_for
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
 
 from database.connection import DatabaseConfigurationError, get_connection
 
@@ -24,6 +26,87 @@ CATEGORY_LABELS = {
     "contas_assinaturas": "Contas & Assinaturas",
     "outros": "Outros",
 }
+LOCAL_TIMEZONE = ZoneInfo("America/Sao_Paulo")
+
+
+def local_today():
+    return datetime.now(LOCAL_TIMEZONE).date()
+
+
+def serialize_expense(expense):
+    return {
+        "id": expense["id"],
+        "description": expense["descricao"] or "Sem descrição",
+        "category": expense["categoria"],
+        "category_label": CATEGORY_LABELS.get(expense["categoria"], expense["categoria"]),
+        "date": expense["data"].isoformat(),
+        "amount": float(expense["valor"]),
+    }
+
+
+def expense_period_payload(expenses, period, today, selected_week=0):
+    serialized = [serialize_expense(expense) for expense in expenses]
+    category_totals = defaultdict(Decimal)
+    month_totals = defaultdict(Decimal)
+    month_end = date(today.year + (today.month == 12), today.month % 12 + 1, 1) - timedelta(days=1)
+    month_start = today.replace(day=1)
+
+    for item in serialized:
+        month_totals[item["date"][:7]] += Decimal(str(item["amount"]))
+
+    if period == "daily":
+        selected_expenses = [item for item in serialized if item["date"] == today.isoformat()]
+        for item in selected_expenses:
+            category_totals[item["category"]] += Decimal(str(item["amount"]))
+        chart = [{"label": CATEGORY_LABELS[key], "value": float(value)} for key, value in category_totals.items()]
+        range_label = today.strftime("%d/%m/%Y")
+        table_mode = "expenses"
+    elif period == "weekly":
+        selected_week = selected_week or min((today.day - 1) // 7 + 1, 5)
+        week_start = month_start + timedelta(days=(selected_week - 1) * 7)
+        week_end = min(week_start + timedelta(days=6), month_end)
+        selected_expenses = [item for item in serialized if week_start.isoformat() <= item["date"] <= week_end.isoformat()]
+        for item in selected_expenses:
+            category_totals[item["category"]] += Decimal(str(item["amount"]))
+        chart = []
+        for week_number in range(1, 6):
+            start = month_start + timedelta(days=(week_number - 1) * 7)
+            end = min(start + timedelta(days=6), month_end)
+            amount = sum((Decimal(str(item["amount"])) for item in serialized if start.isoformat() <= item["date"] <= end.isoformat()), Decimal("0.00"))
+            chart.append({"label": f"Sem {week_number}", "value": float(amount)})
+        range_label = f"{week_start.day:02d}–{week_end.day:02d}/{today.month:02d}"
+        table_mode = "categories"
+    else:
+        selected_expenses = [item for item in serialized if item["date"].startswith(today.strftime("%Y-%m"))]
+        for item in selected_expenses:
+            category_totals[item["category"]] += Decimal(str(item["amount"]))
+        chart = []
+        for offset in range(5, -1, -1):
+            month_date = month_start
+            for _ in range(offset):
+                month_date = (month_date - timedelta(days=1)).replace(day=1)
+            month_key = month_date.strftime("%Y-%m")
+            chart.append({"label": month_date.strftime("%b"), "date": month_key, "value": float(month_totals[month_key])})
+        range_label = today.strftime("%m/%Y")
+        table_mode = "expenses"
+
+    total = sum((Decimal(str(item["amount"])) for item in selected_expenses), Decimal("0.00"))
+    categories = [
+        {"key": key, "label": CATEGORY_LABELS.get(key, key), "total": float(value)}
+        for key, value in sorted(category_totals.items(), key=lambda item: item[1], reverse=True)
+    ]
+
+    return {
+        "period": period,
+        "selected_week": selected_week if period == "weekly" else None,
+        "range_label": range_label,
+        "total": float(total),
+        "expense_count": len(selected_expenses),
+        "chart": chart,
+        "categories": categories,
+        "expenses": selected_expenses,
+        "table_mode": table_mode,
+    }
 
 
 @app.template_filter("brl")
