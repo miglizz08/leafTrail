@@ -162,6 +162,10 @@
         state.period = state.committedPeriod;
         state.week = state.committedWeek;
         setActivePeriod(state.committedPeriod);
+        setText("[data-chart-eyebrow]", labels[state.committedPeriod][0]);
+        setText("[data-chart-title]", labels[state.committedPeriod][1]);
+        setText("[data-range-label]", state.rangeLabel);
+        hint.hidden = state.committedPeriod !== "weekly";
         const row = document.createElement("tr");
         const cell = document.createElement("td");
         cell.colSpan = 5;
