@@ -89,6 +89,23 @@ def test_dashboard_api_returns_daily_expenses(client, database_path, monkeypatch
     assert payload["chart"] == [{"label": "Alimentação", "value": 12.5}]
 
 
+def test_create_expense_persists_and_updates_daily_api(client, database_path, monkeypatch):
+    today = date(2026, 6, 30)
+    monkeypatch.setattr(app_module, "local_today", lambda: today)
+
+    response = client.post("/novo-gasto", data=expense_form(data=today.isoformat()))
+
+    assert response.status_code == 302
+    with sqlite3.connect(database_path) as connection:
+        row = connection.execute("SELECT descricao, data, valor FROM gastos").fetchone()
+    assert row == ("Compras do mês", today.isoformat(), 123.45)
+
+    payload = client.get("/api/dashboard?period=daily").get_json()
+    assert payload["total"] == 123.45
+    assert payload["expense_count"] == 1
+    assert payload["expenses"][0]["description"] == "Compras do mês"
+
+
 def test_dashboard_api_rejects_unknown_period(client):
     response = client.get("/api/dashboard?period=yearly")
 
