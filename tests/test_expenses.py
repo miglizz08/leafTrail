@@ -61,7 +61,7 @@ class FakeCursor:
         self.total = total
         self.result = None
 
-    def execute(self, query):
+    def execute(self, query, params=None):
         self.result = "total" if "SUM(valor)" in query else "expenses"
 
     def fetchall(self):
@@ -110,3 +110,32 @@ def test_dashboard_displays_database_total(monkeypatch, expenses, total, expecte
     expected_count = len(expenses)
     expected_label = "lançamento" if expected_count == 1 else "lançamentos"
     assert f"{expected_count} {expected_label}".encode() in response.data
+
+
+def test_dashboard_api_returns_daily_expenses(monkeypatch):
+    today = app_module.local_today()
+    expenses = [{
+        "id": 7,
+        "descricao": "Café",
+        "categoria": "alimentacao",
+        "data": today,
+        "valor": Decimal("12.50"),
+    }]
+    monkeypatch.setattr(app_module, "get_connection", lambda: FakeConnection(expenses, Decimal("12.50")))
+    app_module.app.config["TESTING"] = True
+
+    response = app_module.app.test_client().get("/api/dashboard?period=daily")
+
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["total"] == 12.5
+    assert payload["table_mode"] == "expenses"
+    assert payload["expenses"][0]["description"] == "Café"
+    assert payload["chart"] == [{"label": "Alimentação", "value": 12.5}]
+
+
+def test_dashboard_api_rejects_unknown_period():
+    response = app_module.app.test_client().get("/api/dashboard?period=yearly")
+
+    assert response.status_code == 400
+    assert response.get_json()["error"] == "Período inválido."
