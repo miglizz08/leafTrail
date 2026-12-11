@@ -8,11 +8,11 @@ class DatabaseConfigurationError(RuntimeError):
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_DATABASE_PATH = PROJECT_ROOT / "instance" / "leaftrail.sqlite3"
+DEFAULT_DATABASE_PATH = PROJECT_ROOT / "instance" / "leaf_trail.db"
 
 
 def get_database_path():
-    configured_path = os.getenv("LEAFTRAIL_DATABASE")
+    configured_path = os.getenv("DATABASE_PATH")
     path = Path(configured_path).expanduser() if configured_path else DEFAULT_DATABASE_PATH
     if not path.is_absolute():
         path = PROJECT_ROOT / path
