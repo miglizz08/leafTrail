@@ -159,6 +159,9 @@
       state.committedWeek = week;
     } catch (error) {
       if (requestId === state.request) {
+        state.period = state.committedPeriod;
+        state.week = state.committedWeek;
+        setActivePeriod(state.committedPeriod);
         const row = document.createElement("tr");
         const cell = document.createElement("td");
         cell.colSpan = 5;
