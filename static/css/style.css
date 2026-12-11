@@ -952,11 +952,10 @@ select option {
   transition: border-color 180ms ease, background 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-.dashboard-kpi:hover { transform: translateY(-2px); }
 .dashboard-kpi.is-active {
   border-color: var(--color-primary);
   background: rgba(108, 78, 247, 0.11);
-  box-shadow: 0 0 24px rgba(108, 78, 247, 0.2);
+  box-shadow: 0 0 24px rgba(139, 92, 246, 0.35);
 }
 .dashboard-kpi span { font-size: 13px; font-weight: 600; }
 .dashboard-kpi strong { color: var(--color-text); font-size: clamp(19px, 2vw, 25px); font-variant-numeric: tabular-nums; }
