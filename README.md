@@ -27,11 +27,11 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-O app cria automaticamente a pasta `instance`, o arquivo `instance/leaftrail.sqlite3` e a tabela `gastos` na primeira conexão. Para usar outro arquivo, defina `LEAFTRAIL_DATABASE` com caminho absoluto ou relativo à raiz do projeto. O banco não é versionado pelo Git.
+Na inicialização, o app cria a tabela `gastos` no arquivo SQLite. O caminho vem de `DATABASE_PATH`; localmente o padrão é `instance/leaf_trail.db`. O arquivo do banco não é versionado pelo Git.
 
 ## Publicação
 
-A configuração de deploy fica em [`render.yaml`](render.yaml). Configure `LEAFTRAIL_DATABASE` para um caminho dentro de um volume persistente; sem armazenamento persistente, o arquivo SQLite pode ser perdido em reinicializações ou novos deploys.
+A configuração de deploy fica em [`render.yaml`](render.yaml), com disco persistente montado em `/var/data` e `DATABASE_PATH=/var/data/leaf_trail.db`. Discos persistentes do Render exigem serviço pago; serviços gratuitos não preservam arquivos locais após reinicialização ou deploy.
 
 ## Testes
 
