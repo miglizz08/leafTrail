@@ -8,7 +8,7 @@
   const labels = { daily: ["RESUMO DIÁRIO", "Gastos de Hoje"], weekly: ["RESUMO SEMANAL", "Gastos da Semana"], monthly: ["EVOLUÇÃO", "Evolução Mensal"] };
   const colors = ["#6c4ef7", "#a796ff", "#7457ff", "#8f7aff", "#b8aaff"];
   const currentDay = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })).getDate();
-  const initialWeek = Math.min(Math.ceil(currentDay / 7), 5);
+  const initialWeek = Math.min(Math.ceil(currentDay / 7), 4);
   const state = { period: "daily", week: initialWeek, chart: null, request: 0 };
   const tableBody = document.querySelector(".tabela-gastos tbody");
   const tableTitle = document.querySelector("[data-summary-title]");
