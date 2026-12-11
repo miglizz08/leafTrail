@@ -777,11 +777,12 @@ select option {
     align-items: flex-start;
     flex-direction: column;
     gap: 14px;
-    padding: 24px 20px;
+    padding: 24px 16px;
   }
 
   .header-actions {
     width: 100%;
+    min-width: 0;
     flex-wrap: wrap;
     justify-content: space-between;
   }
