@@ -106,6 +106,33 @@ def test_create_expense_persists_and_updates_daily_api(client, database_path, mo
     assert payload["expenses"][0]["description"] == "Compras do mês"
 
 
+def test_weekly_api_consolidates_four_weeks_and_drills_down_by_category(
+    client, database_path, monkeypatch
+):
+    today = date(2026, 6, 30)
+    monkeypatch.setattr(app_module, "local_today", lambda: today)
+    insert_expense(database_path, date(2026, 6, 7), "10.00", "alimentacao", "Semana 1")
+    insert_expense(database_path, date(2026, 6, 15), "20.00", "transporte", "Semana 3")
+    insert_expense(database_path, date(2026, 6, 22), "30.00", "lazer", "Semana 4")
+    insert_expense(database_path, date(2026, 6, 30), "5.00", "lazer", "Último dia")
+
+    payload = client.get("/api/dashboard?period=weekly&week=4").get_json()
+
+    assert [item["label"] for item in payload["chart"]] == [
+        "Sem 1", "Sem 2", "Sem 3", "Sem 4"
+    ]
+    assert [item["value"] for item in payload["chart"]] == [10.0, 0.0, 20.0, 35.0]
+    assert payload["total"] == 35.0
+    assert payload["table_mode"] == "categories"
+    assert payload["categories"] == [{"key": "lazer", "label": "Lazer", "total": 35.0}]
+    assert payload["expense_count"] == 2
+
+
+def test_weekly_api_rejects_week_five(client):
+    response = client.get("/api/dashboard?period=weekly&week=5")
+    assert response.status_code == 400
+
+
 def test_dashboard_api_rejects_unknown_period(client):
     response = client.get("/api/dashboard?period=yearly")
 
