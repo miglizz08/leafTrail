@@ -990,14 +990,6 @@ select option {
 .apexcharts-tooltip * { color: #fff !important; }
 .apexcharts-tooltip-title { border-bottom: 1px solid rgba(139, 92, 246, 0.28) !important; background: rgba(30, 27, 46, 0.98) !important; }
 
-@media (max-width: 480px) {
-  .dashboard-kpis { grid-template-columns: minmax(0, 1fr); }
-  .dashboard-kpi { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
-  .dashboard-kpi span { grid-column: 1; grid-row: 1; }
-  .dashboard-kpi small { grid-column: 1; grid-row: 2; }
-  .dashboard-kpi strong { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; font-size: clamp(13px, 4.2vw, 16px); }
-}
-
 @media (max-width: 767px) {
   .dashboard-view { gap: 14px; }
   .dashboard-kpis { gap: 8px; }
@@ -1008,4 +1000,12 @@ select option {
   .dashboard-chart { min-height: 250px; }
   .dashboard-data-table { min-width: 0; }
   .dashboard-data-table td { padding-top: 12px; padding-bottom: 12px; }
+}
+
+@media (max-width: 480px) {
+  .dashboard-kpis { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-kpi { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; }
+  .dashboard-kpi span { grid-column: 1; grid-row: 1; }
+  .dashboard-kpi small { grid-column: 1; grid-row: 2; }
+  .dashboard-kpi strong { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; font-size: clamp(13px, 4.2vw, 16px); }
 }
