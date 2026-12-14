@@ -1087,6 +1087,7 @@ select option {
 .dashboard-chart { position: relative; min-height: 290px; }
 .dashboard-chart-wrap.is-empty { min-height: 180px; }
 .dashboard-chart-wrap.is-empty .dashboard-chart { min-height: 164px; }
+.dashboard-chart-wrap.is-empty .chart-center-overlay { display: none; }
 .chart-center-overlay { position: absolute; z-index: 1; top: calc(50% - 18px); left: 50%; display: grid; gap: 5px; justify-items: center; max-width: 44%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; }
 .chart-center-overlay[hidden] { display: none; }
 .chart-center-overlay span { color: var(--color-text-subtle); font-size: 12px; }
