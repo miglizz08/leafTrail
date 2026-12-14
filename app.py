@@ -182,6 +182,25 @@ def format_expense_date(value):
     return f"{value.day:02d} {month_names[value.month - 1]} {value.year}"
 
 
+def fetch_all_expenses():
+    connection = None
+    cursor = None
+    try:
+        connection = get_connection(app.config["DATABASE_PATH"])
+        cursor = connection.cursor()
+        cursor.execute(
+            """SELECT data, valor, categoria, descricao
+               FROM gastos
+               ORDER BY data DESC, id DESC"""
+        )
+        return cursor.fetchall()
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+
 @app.route("/api/dashboard")
 def dashboard_api():
     period = request.args.get("period", "daily")
@@ -230,26 +249,11 @@ def dashboard_api():
 
 @app.route("/gastos/exportar.csv")
 def export_expenses_csv():
-    connection = None
-    cursor = None
-
     try:
-        connection = get_connection(app.config["DATABASE_PATH"])
-        cursor = connection.cursor()
-        cursor.execute(
-            """SELECT data, valor, categoria, descricao
-               FROM gastos
-               ORDER BY data DESC, id DESC"""
-        )
-        expenses = cursor.fetchall()
+        expenses = fetch_all_expenses()
     except (sqlite3.Error, DatabaseConfigurationError):
         app.logger.exception("Não foi possível exportar os gastos.")
         return "Não foi possível gerar o arquivo CSV.", 503
-    finally:
-        if cursor is not None:
-            cursor.close()
-        if connection is not None:
-            connection.close()
 
     output = StringIO(newline="")
     writer = csv.writer(output, delimiter=";", lineterminator="\r\n")
