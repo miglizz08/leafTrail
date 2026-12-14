@@ -1030,6 +1030,7 @@ select option {
   .dashboard-kpi span, .dashboard-kpi small { font-size: 11px; }
   .dashboard-kpi strong { font-size: 16px; }
   .dashboard-chart-card, .dashboard-table-card { padding: 18px 14px; }
+  .table-card-header { padding: 20px 14px; }
   .dashboard-chart-wrap { min-height: 266px; }
   .dashboard-chart { min-height: 250px; }
   .dashboard-data-table { min-width: 0; }
