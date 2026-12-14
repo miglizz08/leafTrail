@@ -27,6 +27,10 @@
     if (element) element.textContent = value;
   }
 
+  function formatExpenseCount(count) {
+    return `${count} ${count === 1 ? "lançamento" : "lançamentos"}`;
+  }
+
   function setActivePeriod(period) {
     root.querySelectorAll("[data-period]").forEach((button) => {
       const active = button.dataset.period === period;
@@ -148,10 +152,10 @@
         changeBadge.textContent = `${change > 0 ? "+" : ""}${change.toFixed(1)}% vs. mês anterior`;
         changeBadge.classList.toggle("is-negative", change < 0);
       }
-      setText("[data-table-count]", `${data.expense_count} ${data.expense_count === 1 ? "lançamento" : "lançamentos"}`);
+      setText("[data-table-count]", formatExpenseCount(data.expense_count));
       setActivePeriod(period);
       document.querySelector(`[data-kpi-total="${period}"]`).textContent = formatter.format(data.total);
-      document.querySelector(`[data-kpi-count="${period}"]`).textContent = `${data.expense_count} lançamentos`;
+      document.querySelector(`[data-kpi-count="${period}"]`).textContent = formatExpenseCount(data.expense_count);
       updateTable(data);
       drawChart(data);
       state.rangeLabel = data.range_label;
@@ -198,7 +202,7 @@
       if (!response.ok) return;
       const data = await response.json();
       document.querySelector(`[data-kpi-total="${period}"]`).textContent = formatter.format(data.total);
-      document.querySelector(`[data-kpi-count="${period}"]`).textContent = `${data.expense_count} lançamentos`;
+      document.querySelector(`[data-kpi-count="${period}"]`).textContent = formatExpenseCount(data.expense_count);
     } catch (_error) {
       // A primeira carga do período ativo exibe o erro no painel.
     }
