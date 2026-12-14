@@ -283,6 +283,167 @@ def export_expenses_csv():
     return response
 
 
+def build_expenses_pdf(expenses):
+    buffer = BytesIO()
+    page_margin = 14 * mm
+    document = SimpleDocTemplate(
+        buffer,
+        pagesize=A4,
+        leftMargin=page_margin,
+        rightMargin=page_margin,
+        topMargin=16 * mm,
+        bottomMargin=19 * mm,
+        title="Leaf Trail - Relatório de gastos",
+        author="Leaf Trail",
+    )
+    palette = {
+        "ink": colors.HexColor("#18181B"),
+        "muted": colors.HexColor("#71717A"),
+        "purple": colors.HexColor("#6C4EF7"),
+        "line": colors.HexColor("#E4E4E7"),
+        "surface": colors.HexColor("#F4F4F5"),
+        "white": colors.white,
+    }
+    title_style = ParagraphStyle(
+        "ReportTitle",
+        parent=getSampleStyleSheet()["Title"],
+        fontName="Helvetica-Bold",
+        fontSize=21,
+        leading=25,
+        alignment=0,
+        textColor=palette["ink"],
+        spaceAfter=3,
+    )
+    subtitle_style = ParagraphStyle(
+        "ReportSubtitle",
+        fontName="Helvetica",
+        fontSize=10,
+        leading=14,
+        textColor=palette["muted"],
+    )
+    cell_style = ParagraphStyle(
+        "ReportCell",
+        fontName="Helvetica",
+        fontSize=8.5,
+        leading=11,
+        textColor=palette["ink"],
+        splitLongWords=1,
+    )
+    header_style = ParagraphStyle(
+        "ReportHeader",
+        parent=cell_style,
+        fontName="Helvetica-Bold",
+        textColor=palette["white"],
+    )
+    amount_style = ParagraphStyle(
+        "ReportAmount",
+        parent=cell_style,
+        alignment=2,
+        fontName="Helvetica-Bold",
+    )
+    summary_style = ParagraphStyle(
+        "ReportSummary",
+        fontName="Helvetica",
+        fontSize=9,
+        leading=13,
+        textColor=palette["ink"],
+    )
+
+    total = sum(
+        (Decimal(str(expense["valor"])) for expense in expenses),
+        Decimal("0.00"),
+    )
+    story = [
+        Paragraph("Leaf Trail", title_style),
+        Paragraph("Relatório de gastos - histórico completo", subtitle_style),
+        Paragraph(f"Gerado em {local_today():%d/%m/%Y}", subtitle_style),
+        Spacer(1, 6 * mm),
+    ]
+
+    summary = Table(
+        [[
+            Paragraph(f"<b>Lançamentos</b><br/>{len(expenses)}", summary_style),
+            Paragraph(f"<b>Total registrado</b><br/>{format_brl(total)}", summary_style),
+        ]],
+        colWidths=[91 * mm, 91 * mm],
+    )
+    summary.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, -1), palette["surface"]),
+                ("BOX", (0, 0), (-1, -1), 0.5, palette["line"]),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("TOPPADDING", (0, 0), (-1, -1), 8),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 8),
+            ]
+        )
+    )
+    story.extend((summary, Spacer(1, 7 * mm)))
+
+    if not expenses:
+        story.append(Paragraph("Nenhum gasto registrado.", cell_style))
+    else:
+        rows = [[
+            Paragraph("Data", header_style),
+            Paragraph("Descrição", header_style),
+            Paragraph("Categoria", header_style),
+            Paragraph("Valor", header_style),
+        ]]
+        for expense in expenses:
+            expense_date = expense["data"]
+            if isinstance(expense_date, str):
+                expense_date = date.fromisoformat(expense_date)
+            description = pdf_paragraph_text(expense["descricao"] or "Sem descrição")
+            category = CATEGORY_LABELS.get(expense["categoria"], expense["categoria"])
+            rows.append(
+                [
+                    expense_date.strftime("%d/%m/%Y"),
+                    Paragraph(description, cell_style),
+                    Paragraph(pdf_paragraph_text(category), cell_style),
+                    Paragraph(format_brl(Decimal(str(expense["valor"]))), amount_style),
+                ]
+            )
+
+        table = LongTable(
+            rows,
+            colWidths=[22 * mm, 78 * mm, 48 * mm, 34 * mm],
+            repeatRows=1,
+            hAlign="LEFT",
+        )
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), palette["purple"]),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), palette["white"]),
+                    ("GRID", (0, 0), (-1, -1), 0.35, palette["line"]),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [palette["white"], palette["surface"]]),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("ALIGN", (-1, 0), (-1, -1), "RIGHT"),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 7),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 7),
+                    ("TOPPADDING", (0, 0), (-1, -1), 6),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+                ]
+            )
+        )
+        story.append(table)
+
+    def draw_footer(canvas, doc):
+        canvas.saveState()
+        canvas.setStrokeColor(palette["line"])
+        canvas.line(doc.leftMargin, 13 * mm, A4[0] - doc.rightMargin, 13 * mm)
+        canvas.setFont("Helvetica", 8)
+        canvas.setFillColor(palette["muted"])
+        canvas.drawString(doc.leftMargin, 8 * mm, "Leaf Trail | Relatório de gastos")
+        canvas.drawRightString(A4[0] - doc.rightMargin, 8 * mm, f"Página {doc.page}")
+        canvas.restoreState()
+
+    document.build(story, onFirstPage=draw_footer, onLaterPages=draw_footer)
+    return buffer.getvalue()
+
+
 def validate_expense(form):
     description = form.get("descricao", "").strip()
     raw_amount = form.get("valor", "").strip()
