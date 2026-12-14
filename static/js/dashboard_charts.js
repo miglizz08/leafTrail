@@ -148,7 +148,9 @@
     if (state.chart) state.chart.destroy();
     state.chart = new ApexCharts(chartElement, options);
     state.chart.render();
+    const donutCenter = document.querySelector("[data-donut-center]");
     if (state.period === "daily") updateDonutCenter(data);
+    else if (donutCenter) donutCenter.hidden = true;
   }
 
   function updateDonutCenter(data) {
