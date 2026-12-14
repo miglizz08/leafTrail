@@ -47,10 +47,11 @@ def init_db(database_path=None):
                 connection.execute(
                     "ALTER TABLE gastos ADD COLUMN usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE"
                 )
-                connection.execute(
-                    "CREATE INDEX IF NOT EXISTS idx_gastos_usuario_data ON gastos(usuario_id, data DESC, id DESC)"
-                )
                 connection.commit()
+            connection.execute(
+                "CREATE INDEX IF NOT EXISTS idx_gastos_usuario_data ON gastos(usuario_id, data DESC, id DESC)"
+            )
+            connection.commit()
             required_columns = {"id", "data", "valor", "categoria", "descricao"}
             actual_columns = {
                 row["name"] for row in connection.execute("PRAGMA table_info(gastos)")
