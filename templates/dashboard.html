@@ -98,10 +98,16 @@
               {% endif %}
             </div>
             {% if not db_error %}
-            <a class="dashboard-export" href="{{ url_for('export_expenses_csv') }}" aria-label="Exportar todos os gastos em CSV">
-              <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
-              <span>Exportar CSV</span>
-            </a>
+            <div class="dashboard-export-actions" role="group" aria-label="Exportar gastos">
+              <a class="dashboard-export" href="{{ url_for('export_expenses_csv') }}" aria-label="Exportar todos os gastos em CSV">
+                <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+                <span>Exportar CSV</span>
+              </a>
+              <a class="dashboard-export" href="{{ url_for('export_expenses_pdf') }}" aria-label="Exportar todos os gastos em PDF">
+                <i class="fa-solid fa-file-pdf" aria-hidden="true"></i>
+                <span>Exportar PDF</span>
+              </a>
+            </div>
             {% endif %}
           </div>
 
