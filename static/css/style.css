@@ -961,6 +961,19 @@ select option {
 }
 
 .dashboard-kpi[aria-pressed="true"] { border-color: rgba(244, 244, 245, 0.24); }
+.dashboard-kpi::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: #8B5CF6;
+  content: "";
+  opacity: 0;
+  transform: scaleX(0);
+  transform-origin: center;
+}
+.dashboard-kpi[aria-pressed="true"]::before { opacity: 1; transform: scaleX(1); }
 .dashboard-kpi span { font-size: 13px; font-weight: 600; }
 .dashboard-kpi strong { color: var(--color-text); font-size: clamp(19px, 2vw, 25px); font-variant-numeric: tabular-nums; }
 .dashboard-kpi small { color: var(--color-text-muted); font-size: 12px; }
