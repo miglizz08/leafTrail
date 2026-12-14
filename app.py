@@ -205,6 +205,57 @@ def dashboard_api():
     return jsonify(expense_period_payload(expenses, period, today, selected_week))
 
 
+@app.route("/gastos/exportar.csv")
+def export_expenses_csv():
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_connection(app.config["DATABASE_PATH"])
+        cursor = connection.cursor()
+        cursor.execute(
+            """SELECT data, valor, categoria, descricao
+               FROM gastos
+               ORDER BY data DESC, id DESC"""
+        )
+        expenses = cursor.fetchall()
+    except (sqlite3.Error, DatabaseConfigurationError):
+        app.logger.exception("Não foi possível exportar os gastos.")
+        return "Não foi possível gerar o arquivo CSV.", 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+    output = StringIO(newline="")
+    writer = csv.writer(output, delimiter=";", lineterminator="\r\n")
+    writer.writerow(("Data", "Descrição", "Categoria", "Valor (R$)"))
+    for expense in expenses:
+        expense_date = expense["data"]
+        if isinstance(expense_date, str):
+            expense_date = date.fromisoformat(expense_date)
+        category = CATEGORY_LABELS.get(expense["categoria"], expense["categoria"])
+        writer.writerow(
+            (
+                expense_date.strftime("%d/%m/%Y"),
+                csv_text_cell(expense["descricao"] or "Sem descrição"),
+                csv_text_cell(category),
+                format_csv_amount(expense["valor"]),
+            )
+        )
+
+    response = Response(
+        output.getvalue().encode("utf-8-sig"),
+        content_type="text/csv; charset=utf-8",
+    )
+    response.headers["Content-Disposition"] = (
+        f"attachment; filename=leaftrail-gastos-{local_today():%Y%m%d}.csv"
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def validate_expense(form):
     description = form.get("descricao", "").strip()
     raw_amount = form.get("valor", "").strip()
