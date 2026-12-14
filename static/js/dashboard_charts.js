@@ -35,7 +35,6 @@
     root.querySelectorAll("[data-period]").forEach((button) => {
       const active = button.dataset.period === period;
       button.classList.toggle("is-active", active);
-      button.setAttribute("aria-selected", String(active));
       button.setAttribute("aria-pressed", String(active));
     });
   }
@@ -188,15 +187,6 @@
       loadPeriod(tab.dataset.period, tab.dataset.period === "weekly" ? initialWeek : 1);
     }
   });
-  root.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    const tabs = [...root.querySelectorAll("[data-period]")];
-    const activeIndex = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
-    const nextIndex = (activeIndex + (event.key === "ArrowRight" ? 1 : 2)) % 3;
-    tabs[nextIndex].focus();
-    tabs[nextIndex].click();
-  });
-
   Promise.all(["daily", "weekly", "monthly"].map(async (period) => {
     try {
       const response = await fetch(`/api/dashboard?period=${period}&week=${period === "weekly" ? initialWeek : 1}`);
