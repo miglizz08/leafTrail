@@ -34,7 +34,6 @@
   function setActivePeriod(period) {
     root.querySelectorAll("[data-period]").forEach((button) => {
       const active = button.dataset.period === period;
-      button.classList.toggle("is-active", active);
       button.setAttribute("aria-pressed", String(active));
     });
   }
