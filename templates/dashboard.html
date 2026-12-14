@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Leaf Trail | Dashboard</title>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -60,6 +61,9 @@
           <div class="data-topo">
             <i class="fa-regular fa-calendar"></i> <time data-current-date></time>
           </div>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Ativar tema claro">
+            <i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i>
+          </button>
           <a href="{{ url_for('novo_gasto') }}" class="dashboard-add" aria-label="Novo gasto" title="Novo gasto">
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
           </a>
@@ -75,7 +79,7 @@
             <button class="dashboard-kpi" type="button" aria-pressed="false" data-period="monthly"><span>Mês</span><strong data-kpi-total="monthly">R$ 0,00</strong><small data-kpi-count="monthly">0 lançamentos</small></button>
           </div>
           <article class="card dashboard-chart-card">
-            <div class="dashboard-card-heading"><div><span class="dashboard-eyebrow" data-chart-eyebrow>RESUMO DIÁRIO</span><h2 data-chart-title>Gastos de Hoje</h2></div><div class="chart-heading-meta"><span class="expense-count" data-range-label></span><span class="period-change" data-period-change hidden></span></div></div>
+            <div class="dashboard-card-heading"><div><span class="dashboard-eyebrow" data-chart-eyebrow>RESUMO DIÁRIO</span><h2 data-chart-title>Gastos de Hoje</h2></div><div class="chart-heading-meta"><span class="expense-count" data-range-label hidden></span><span class="period-change" data-period-change hidden></span></div></div>
             <div class="dashboard-chart-wrap"><div id="dashboard-chart" class="dashboard-chart" aria-label="Gráfico dos gastos" role="img"></div><div class="chart-center-overlay" data-donut-center hidden><span data-donut-label>Total hoje</span><strong data-donut-value></strong></div></div>
             <p class="dashboard-hint" data-chart-hint hidden>Selecione uma barra para ver o detalhamento da semana.</p>
           </article>
@@ -89,11 +93,10 @@
 
           <div class="table-card-header">
             <div class="table-title">
-              <h2 data-summary-title>Total gasto</h2>
+              <h2 data-summary-title>Lançamentos</h2>
               {% if db_error %}
                 <p>Indisponível</p>
               {% else %}
-                <p class="total-value" data-summary-total>{{ total | brl }}</p>
                 <span class="expense-count">{{ expense_count }} {{ "lançamento" if expense_count == 1 else "lançamentos" }}</span>
               {% endif %}
             </div>
