@@ -444,6 +444,25 @@ def build_expenses_pdf(expenses):
     return buffer.getvalue()
 
 
+@app.route("/gastos/exportar.pdf")
+def export_expenses_pdf():
+    try:
+        expenses = fetch_all_expenses()
+    except (sqlite3.Error, DatabaseConfigurationError):
+        app.logger.exception("Não foi possível exportar os gastos em PDF.")
+        return "Não foi possível gerar o arquivo PDF.", 503
+
+    response = Response(
+        build_expenses_pdf(expenses),
+        content_type="application/pdf",
+    )
+    response.headers["Content-Disposition"] = (
+        f"attachment; filename=leaftrail-gastos-{local_today():%Y%m%d}.pdf"
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
 def validate_expense(form):
     description = form.get("descricao", "").strip()
     raw_amount = form.get("valor", "").strip()
