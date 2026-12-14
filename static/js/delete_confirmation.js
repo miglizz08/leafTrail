@@ -5,20 +5,32 @@
   let pendingForm = null;
   const expenseName = dialog.querySelector("[data-delete-expense-name]");
 
-  document.querySelectorAll("[data-delete-trigger]").forEach((trigger) => {
-    trigger.addEventListener("click", () => {
-      pendingForm = trigger.closest("form[data-delete-form]");
-      if (!pendingForm) return;
+  document.addEventListener("click", (event) => {
+    const trigger = event.target.closest("[data-delete-trigger], [data-expense-id]");
+    if (!trigger) return;
 
-      expenseName.textContent = pendingForm.dataset.expenseName || "este gasto";
-      dialog.showModal();
-    });
+    pendingForm = trigger.closest("form[data-delete-form]");
+    if (!pendingForm && trigger.dataset.expenseId) {
+      pendingForm = document.createElement("form");
+      pendingForm.method = "post";
+      pendingForm.action = `/gastos/${encodeURIComponent(trigger.dataset.expenseId)}/excluir`;
+      pendingForm.dataset.temporaryDeleteForm = "true";
+      document.body.append(pendingForm);
+    }
+    if (!pendingForm) return;
+
+    expenseName.textContent = pendingForm.dataset.expenseName || trigger.dataset.expenseName || "este gasto";
+    dialog.showModal();
   });
 
   dialog.addEventListener("close", () => {
-    if (dialog.returnValue === "confirm" && pendingForm) {
-      pendingForm.requestSubmit();
-    }
+    const formToSubmit = pendingForm;
     pendingForm = null;
+    if (!formToSubmit) return;
+    if (dialog.returnValue === "confirm") {
+      formToSubmit.requestSubmit();
+    } else if (formToSubmit.dataset.temporaryDeleteForm) {
+      formToSubmit.remove();
+    }
   });
 })();

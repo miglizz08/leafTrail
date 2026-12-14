@@ -1,14 +1,18 @@
 import re
-from datetime import date, datetime
+from collections import defaultdict
+from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-import mysql.connector
-from flask import Flask, abort, redirect, render_template, request, url_for
+import sqlite3
+from flask import Flask, abort, jsonify, redirect, render_template, request, url_for
 
-from database.connection import DatabaseConfigurationError, get_connection
+from database.connection import DatabaseConfigurationError, get_connection, get_database_path, init_db
 
 
 app = Flask(__name__)
+app.config["DATABASE_PATH"] = get_database_path()
+init_db(app.config["DATABASE_PATH"])
 
 CATEGORIES = {
     "alimentacao",
@@ -24,6 +28,106 @@ CATEGORY_LABELS = {
     "contas_assinaturas": "Contas & Assinaturas",
     "outros": "Outros",
 }
+try:
+    LOCAL_TIMEZONE = ZoneInfo("America/Sao_Paulo")
+except ZoneInfoNotFoundError:
+    LOCAL_TIMEZONE = None
+
+
+def local_today():
+    if LOCAL_TIMEZONE is None:
+        return date.today()
+    return datetime.now(LOCAL_TIMEZONE).date()
+
+
+def serialize_expense(expense):
+    return {
+        "id": expense["id"],
+        "description": expense["descricao"] or "Sem descrição",
+        "category": expense["categoria"],
+        "category_label": CATEGORY_LABELS.get(expense["categoria"], expense["categoria"]),
+        "date": expense["data"].isoformat(),
+        "amount": float(expense["valor"]),
+    }
+
+
+def expense_from_row(row):
+    expense = dict(row)
+    if isinstance(expense["data"], str):
+        expense["data"] = date.fromisoformat(expense["data"])
+    return expense
+
+
+def expense_period_payload(expenses, period, today, selected_week=0):
+    serialized = [serialize_expense(expense) for expense in expenses]
+    category_totals = defaultdict(Decimal)
+    month_totals = defaultdict(Decimal)
+    month_end = date(today.year + (today.month == 12), today.month % 12 + 1, 1) - timedelta(days=1)
+    month_start = today.replace(day=1)
+
+    for item in serialized:
+        month_totals[item["date"][:7]] += Decimal(str(item["amount"]))
+
+    if period == "daily":
+        selected_expenses = [item for item in serialized if item["date"] == today.isoformat()]
+        for item in selected_expenses:
+            category_totals[item["category"]] += Decimal(str(item["amount"]))
+        chart = [{"label": CATEGORY_LABELS[key], "value": float(value)} for key, value in category_totals.items()]
+        range_label = today.strftime("%d/%m/%Y")
+        table_mode = "expenses"
+    elif period == "weekly":
+        selected_week = selected_week or min((today.day - 1) // 7 + 1, 4)
+        week_start = month_start + timedelta(days=(selected_week - 1) * 7)
+        week_end = month_end if selected_week == 4 else min(week_start + timedelta(days=6), month_end)
+        selected_expenses = [item for item in serialized if week_start.isoformat() <= item["date"] <= week_end.isoformat()]
+        for item in selected_expenses:
+            category_totals[item["category"]] += Decimal(str(item["amount"]))
+        chart = []
+        for week_number in range(1, 5):
+            start = month_start + timedelta(days=(week_number - 1) * 7)
+            end = month_end if week_number == 4 else min(start + timedelta(days=6), month_end)
+            amount = sum((Decimal(str(item["amount"])) for item in serialized if start.isoformat() <= item["date"] <= end.isoformat()), Decimal("0.00"))
+            chart.append({"label": f"Sem {week_number}", "value": float(amount)})
+        range_label = f"{week_start.day:02d}–{week_end.day:02d}/{today.month:02d}"
+        table_mode = "categories"
+    else:
+        selected_expenses = [item for item in serialized if item["date"].startswith(today.strftime("%Y-%m"))]
+        for item in selected_expenses:
+            category_totals[item["category"]] += Decimal(str(item["amount"]))
+        chart = []
+        for offset in range(5, -1, -1):
+            month_date = month_start
+            for _ in range(offset):
+                month_date = (month_date - timedelta(days=1)).replace(day=1)
+            month_key = month_date.strftime("%Y-%m")
+            chart.append({"label": month_date.strftime("%b"), "date": month_key, "value": float(month_totals[month_key])})
+        range_label = today.strftime("%m/%Y")
+        table_mode = "expenses"
+
+    total = sum((Decimal(str(item["amount"])) for item in selected_expenses), Decimal("0.00"))
+    current_month_total = month_totals[today.strftime("%Y-%m")]
+    previous_month_date = (month_start - timedelta(days=1)).replace(day=1)
+    previous_month_total = month_totals[previous_month_date.strftime("%Y-%m")]
+    month_change_pct = None
+    if previous_month_total:
+        month_change_pct = float((current_month_total - previous_month_total) / previous_month_total * 100)
+    categories = [
+        {"key": key, "label": CATEGORY_LABELS.get(key, key), "total": float(value)}
+        for key, value in sorted(category_totals.items(), key=lambda item: item[1], reverse=True)
+    ]
+
+    return {
+        "period": period,
+        "selected_week": selected_week if period == "weekly" else None,
+        "range_label": range_label,
+        "total": float(total),
+        "expense_count": len(selected_expenses),
+        "chart": chart,
+        "categories": categories,
+        "expenses": selected_expenses,
+        "table_mode": table_mode,
+        "month_change_pct": month_change_pct,
+    }
 
 
 @app.template_filter("brl")
@@ -37,6 +141,52 @@ def format_brl(value):
 def format_expense_date(value):
     month_names = ("Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez")
     return f"{value.day:02d} {month_names[value.month - 1]} {value.year}"
+
+
+@app.route("/api/dashboard")
+def dashboard_api():
+    period = request.args.get("period", "daily")
+    if period not in {"daily", "weekly", "monthly"}:
+        return jsonify({"error": "Período inválido."}), 400
+
+    try:
+        selected_week = int(request.args.get("week", "0"))
+    except ValueError:
+        return jsonify({"error": "Semana inválida."}), 400
+    if not 0 <= selected_week <= 4:
+        return jsonify({"error": "Semana deve estar entre 1 e 4."}), 400
+
+    today = local_today()
+    month_start = today.replace(day=1)
+    six_month_start = (month_start.replace(day=1) - timedelta(days=1)).replace(day=1)
+    for _ in range(4):
+        six_month_start = (six_month_start - timedelta(days=1)).replace(day=1)
+    start_date = today if period == "daily" else month_start if period == "weekly" else six_month_start
+
+    connection = None
+    cursor = None
+    try:
+        connection = get_connection(app.config["DATABASE_PATH"])
+        cursor = connection.cursor()
+        cursor.execute(
+            """SELECT id, descricao, categoria, data, valor
+               FROM gastos WHERE data >= ? AND data <= ?
+               ORDER BY data DESC, id DESC""",
+            (start_date.isoformat(), today.isoformat()),
+        )
+        expenses = [expense_from_row(row) for row in cursor.fetchall()]
+    except (sqlite3.Error, DatabaseConfigurationError):
+        app.logger.exception("Não foi possível carregar os dados da dashboard.")
+        return jsonify({"error": "Não foi possível carregar os dados."}), 503
+    finally:
+        if cursor is not None:
+            cursor.close()
+        if connection is not None:
+            connection.close()
+
+    if period == "weekly" and selected_week == 0:
+        selected_week = min((today.day - 1) // 7 + 1, 4)
+    return jsonify(expense_period_payload(expenses, period, today, selected_week))
 
 
 def validate_expense(form):
@@ -103,8 +253,8 @@ def dashboard():
     cursor = None
 
     try:
-        connection = get_connection()
-        cursor = connection.cursor(dictionary=True)
+        connection = get_connection(app.config["DATABASE_PATH"])
+        cursor = connection.cursor()
         cursor.execute(
             """
             SELECT id, descricao, categoria, data, valor
@@ -112,22 +262,22 @@ def dashboard():
             ORDER BY data DESC, id DESC
             """
         )
-        expenses = cursor.fetchall()
+        expenses = [expense_from_row(row) for row in cursor.fetchall()]
 
         cursor.execute(
             "SELECT COALESCE(SUM(valor), 0) AS total, COUNT(*) AS expense_count FROM gastos"
         )
-        totals = cursor.fetchone()
+        totals = dict(cursor.fetchone())
         total = totals["total"]
         expense_count = totals["expense_count"]
 
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         app.logger.exception("Não foi possível carregar os gastos do banco de dados.")
         return render_template("dashboard.html", db_error=True), 503
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return render_template(
@@ -164,17 +314,17 @@ def novo_gasto():
     cursor = None
 
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute(
             """
             INSERT INTO gastos (data, valor, categoria, descricao)
-            VALUES (%s, %s, %s, %s)
+            VALUES (?, ?, ?, ?)
             """,
-            (expense_date, amount, category, description),
+            (expense_date.isoformat(), str(amount), category, description),
         )
         connection.commit()
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível salvar o gasto no banco de dados.")
@@ -185,7 +335,7 @@ def novo_gasto():
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return redirect(url_for("dashboard", salvo=1))
@@ -198,25 +348,26 @@ def editar_gasto(expense_id):
 
     if request.method == "GET":
         try:
-            connection = get_connection()
-            cursor = connection.cursor(dictionary=True)
+            connection = get_connection(app.config["DATABASE_PATH"])
+            cursor = connection.cursor()
             cursor.execute(
-                "SELECT id, descricao, categoria, data, valor FROM gastos WHERE id = %s",
+                "SELECT id, descricao, categoria, data, valor FROM gastos WHERE id = ?",
                 (expense_id,),
             )
             expense = cursor.fetchone()
-        except (mysql.connector.Error, DatabaseConfigurationError):
+        except (sqlite3.Error, DatabaseConfigurationError):
             app.logger.exception("Não foi possível carregar o gasto para edição.")
             return "Não foi possível carregar o gasto.", 503
         finally:
             if cursor is not None:
                 cursor.close()
-            if connection is not None and connection.is_connected():
+            if connection is not None:
                 connection.close()
 
         if expense is None:
             abort(404)
 
+        expense = expense_from_row(expense)
         expense["data"] = expense["data"].isoformat()
         return render_template(
             "novo_gasto.html",
@@ -237,10 +388,10 @@ def editar_gasto(expense_id):
         )
 
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute(
-            "SELECT id FROM gastos WHERE id = %s",
+            "SELECT id FROM gastos WHERE id = ?",
             (expense_id,),
         )
         if cursor.fetchone() is None:
@@ -249,13 +400,13 @@ def editar_gasto(expense_id):
         cursor.execute(
             """
             UPDATE gastos
-            SET data = %s, valor = %s, categoria = %s, descricao = %s
-            WHERE id = %s
+            SET data = ?, valor = ?, categoria = ?, descricao = ?
+            WHERE id = ?
             """,
-            (expense_date, amount, category, description, expense_id),
+            (expense_date.isoformat(), str(amount), category, description, expense_id),
         )
         connection.commit()
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível atualizar o gasto no banco de dados.")
@@ -268,7 +419,7 @@ def editar_gasto(expense_id):
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return redirect(url_for("dashboard", atualizado=1))
@@ -280,15 +431,15 @@ def excluir_gasto(expense_id):
     cursor = None
 
     try:
-        connection = get_connection()
+        connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
-        cursor.execute("DELETE FROM gastos WHERE id = %s", (expense_id,))
+        cursor.execute("DELETE FROM gastos WHERE id = ?", (expense_id,))
 
         if cursor.rowcount == 0:
             abort(404)
 
         connection.commit()
-    except (mysql.connector.Error, DatabaseConfigurationError):
+    except (sqlite3.Error, DatabaseConfigurationError):
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível excluir o gasto do banco de dados.")
@@ -296,11 +447,11 @@ def excluir_gasto(expense_id):
     finally:
         if cursor is not None:
             cursor.close()
-        if connection is not None and connection.is_connected():
+        if connection is not None:
             connection.close()
 
     return redirect(url_for("dashboard"))
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=True, port=5001)

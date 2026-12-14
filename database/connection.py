@@ -1,45 +1,53 @@
 import os
-
-import mysql.connector
-from dotenv import load_dotenv
-
-
-load_dotenv()
+import sqlite3
+from pathlib import Path
 
 
 class DatabaseConfigurationError(RuntimeError):
-    """Raised when required database environment variables are missing or invalid."""
+    """Raised when the SQLite database cannot be initialized."""
 
 
-def get_connection():
-    """Abre uma conexão com o MySQL usando variáveis de ambiente."""
-    required_settings = ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD")
-    missing_settings = [name for name in required_settings if not os.getenv(name)]
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_DATABASE_PATH = PROJECT_ROOT / "instance" / "leaf_trail.db"
 
-    if missing_settings:
-        missing = ", ".join(missing_settings)
-        raise DatabaseConfigurationError(f"Configuração do banco ausente: {missing}")
 
+def get_database_path():
+    configured_path = os.getenv("DATABASE_PATH")
+    path = Path(configured_path).expanduser() if configured_path else DEFAULT_DATABASE_PATH
+    if not path.is_absolute():
+        path = PROJECT_ROOT / path
+    return path.resolve()
+
+
+def get_connection(database_path=None):
+    """Open a connection to the already initialized SQLite database."""
     try:
-        port = int(os.getenv("DB_PORT", "3306"))
-    except ValueError as error:
-        raise DatabaseConfigurationError("DB_PORT deve ser um número inteiro.") from error
+        connection = sqlite3.connect(database_path or get_database_path())
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        return connection
+    except (OSError, sqlite3.Error) as error:
+        raise DatabaseConfigurationError("Não foi possível abrir o banco SQLite.") from error
 
-    connection_settings = {
-        "host": os.environ["DB_HOST"],
-        "port": port,
-        "database": os.environ["DB_NAME"],
-        "user": os.environ["DB_USER"],
-        "password": os.environ["DB_PASSWORD"],
-        "use_pure": True,
-    }
 
-    ssl_ca = os.getenv("DB_SSL_CA")
-    if ssl_ca:
-        connection_settings.update(
-            ssl_ca=ssl_ca,
-            ssl_verify_cert=True,
-            ssl_verify_identity=True,
-        )
-
-    return mysql.connector.connect(**connection_settings)
+def init_db(database_path=None):
+    """Create and validate the SQLite schema during application startup."""
+    path = Path(database_path or get_database_path()).expanduser().resolve()
+    try:
+        os.makedirs(path.parent, exist_ok=True)
+        schema_path = Path(__file__).with_name("schema.sql")
+        connection = sqlite3.connect(path)
+        connection.row_factory = sqlite3.Row
+        try:
+            connection.executescript(schema_path.read_text(encoding="utf-8"))
+            required_columns = {"id", "data", "valor", "categoria", "descricao"}
+            actual_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(gastos)")
+            }
+            if not required_columns.issubset(actual_columns):
+                raise DatabaseConfigurationError("A tabela gastos está com estrutura inválida.")
+        finally:
+            connection.close()
+    except (OSError, sqlite3.Error) as error:
+        raise DatabaseConfigurationError("Não foi possível inicializar o banco SQLite.") from error
+    return path

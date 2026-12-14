@@ -1,0 +1,207 @@
+(() => {
+  const root = document.querySelector("[data-dashboard]");
+  const chartElement = document.querySelector("#dashboard-chart");
+  if (!root || !chartElement || !window.ApexCharts) return;
+
+  const formatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+  const dateFormatter = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
+  const labels = { daily: ["RESUMO DIÁRIO", "Gastos de Hoje"], weekly: ["RESUMO SEMANAL", "Gastos da Semana"], monthly: ["EVOLUÇÃO", "Evolução Mensal"] };
+  const colors = ["#6c4ef7", "#a796ff", "#7457ff", "#8f7aff", "#b8aaff"];
+  const currentDay = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })).getDate();
+  const initialWeek = Math.min(Math.ceil(currentDay / 7), 4);
+  const state = {
+    period: "daily",
+    week: initialWeek,
+    committedPeriod: "daily",
+    committedWeek: initialWeek,
+    rangeLabel: "",
+    chart: null,
+    request: 0,
+  };
+  const tableBody = document.querySelector(".tabela-gastos tbody");
+  const tableTitle = document.querySelector("[data-summary-title]");
+  const tableTotal = document.querySelector("[data-summary-total]");
+
+  function setText(selector, value) {
+    const element = document.querySelector(selector);
+    if (element) element.textContent = value;
+  }
+
+  function setActivePeriod(period) {
+    root.querySelectorAll("[data-period]").forEach((button) => {
+      const active = button.dataset.period === period;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-selected", String(active));
+    });
+  }
+
+  function updateTable(data) {
+    if (!tableBody) return;
+    tableBody.replaceChildren();
+    tableTitle.textContent = data.table_mode === "categories" ? `Categorias — ${data.range_label}` : labels[state.period][1];
+    tableTotal.textContent = formatter.format(data.total);
+    const head = document.querySelector("[data-table-head-row]");
+
+    if (data.table_mode === "categories") {
+      head.innerHTML = "<th>Categoria</th><th>Impacto %</th><th>Total</th>";
+      const maxTotal = Math.max(data.total, 0.01);
+      data.categories.forEach((category) => {
+        const row = document.createElement("tr");
+        const share = data.total ? (category.total / data.total) * 100 : 0;
+        row.innerHTML = `<td></td><td class="impact-cell"><span>${share.toFixed(1)}%</span><div class="impact-track"><span style="width:${share.toFixed(2)}%"></span></div></td><td class="valor"></td>`;
+        row.cells[0].textContent = category.label;
+        row.cells[2].textContent = formatter.format(category.total);
+        tableBody.append(row);
+      });
+      if (!data.categories.length) tableBody.innerHTML = '<tr><td colspan="3">Sem gastos nesta semana.</td></tr>';
+      return;
+    }
+
+    head.innerHTML = "<th>Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th><th>Ações</th>";
+    data.expenses.forEach((expense) => {
+      const row = document.createElement("tr");
+      const expenseDate = dateFormatter.format(new Date(`${expense.date}T00:00:00Z`));
+      row.innerHTML = '<td class="column-date"></td><td class="description-cell"></td><td class="column-category"></td><td class="valor"></td><td class="acoes"></td>';
+      row.cells[0].textContent = expenseDate;
+      row.cells[1].textContent = expense.description;
+      row.cells[2].textContent = expense.category_label;
+      row.cells[3].textContent = formatter.format(expense.amount);
+      const edit = document.createElement("a");
+      edit.className = "action-btn";
+      edit.href = `/gastos/${expense.id}/editar`;
+      edit.setAttribute("aria-label", "Editar gasto");
+      edit.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i>';
+      const remove = document.createElement("button");
+      remove.className = "action-btn btn-delete";
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Excluir gasto");
+      remove.dataset.expenseId = expense.id;
+      remove.dataset.expenseName = expense.description;
+      remove.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+      row.cells[4].append(edit, remove);
+      tableBody.append(row);
+    });
+    if (!data.expenses.length) tableBody.innerHTML = '<tr><td colspan="5">Nenhum gasto neste período.</td></tr>';
+  }
+
+  function drawChart(data) {
+    const shared = {
+      chart: { type: state.period === "daily" ? "donut" : state.period === "weekly" ? "bar" : "area", height: 290, background: "transparent", foreColor: "#a4a4af", toolbar: { show: false }, animations: { enabled: true, speed: 350 }, events: {
+        dataPointSelection: (_event, _context, config) => { if (state.period === "weekly" && config.dataPointIndex >= 0) { state.week = config.dataPointIndex + 1; loadPeriod("weekly", state.week); } },
+        dataPointMouseEnter: (_event, _context, config) => { if (state.period === "daily") updateDonutCenter(data, config.dataPointIndex); },
+        dataPointMouseLeave: () => { if (state.period === "daily") updateDonutCenter(data, -1); },
+      } },
+      colors,
+      dataLabels: { enabled: false },
+      grid: { borderColor: "transparent", xaxis: { lines: { show: false } }, yaxis: { lines: { show: false } } },
+      tooltip: { theme: "dark", y: { formatter: (value) => formatter.format(value) } },
+      noData: { text: "Sem gastos neste período" },
+    };
+
+    let options;
+    if (state.period === "daily") {
+      options = { ...shared, series: data.chart.map((item) => item.value), labels: data.chart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
+    } else if (state.period === "weekly") {
+      options = { ...shared, series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 7, columnWidth: "42%", distributed: true } }, colors: data.chart.map((_item, index) => index === state.week - 1 ? "#6c4ef7" : "#292735"), states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
+    } else {
+      options = { ...shared, series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), crosshairs: { show: true, stroke: { color: "#a796ff", width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3 }, markers: { size: 0, colors: ["#8b5cf6"], strokeColors: "#c4b5fd", strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, fill: { type: "gradient", gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02, stops: [0, 90, 100] } }, legend: { show: false } };
+    }
+
+    if (state.chart) state.chart.destroy();
+    state.chart = new ApexCharts(chartElement, options);
+    state.chart.render();
+    if (state.period === "daily") updateDonutCenter(data, -1);
+  }
+
+  function updateDonutCenter(data, index) {
+    const center = document.querySelector("[data-donut-center]");
+    if (!center) return;
+    center.hidden = false;
+    if (index >= 0 && data.chart[index]) {
+      setText("[data-donut-label]", data.chart[index].label);
+      setText("[data-donut-value]", formatter.format(data.chart[index].value));
+    } else {
+      setText("[data-donut-label]", "Total hoje");
+      setText("[data-donut-value]", formatter.format(data.total));
+    }
+  }
+
+  async function loadPeriod(period, week = state.week) {
+    const requestId = ++state.request;
+    state.period = period;
+    state.week = week;
+    setText("[data-chart-eyebrow]", labels[period][0]);
+    setText("[data-chart-title]", labels[period][1]);
+    setText("[data-range-label]", "Carregando…");
+    const hint = document.querySelector("[data-chart-hint]");
+    hint.hidden = period !== "weekly";
+    try {
+      const response = await fetch(`/api/dashboard?period=${period}&week=${week}`, { headers: { Accept: "application/json" } });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Falha ao carregar o dashboard.");
+      if (requestId !== state.request) return;
+      setText("[data-range-label]", data.range_label);
+      const changeBadge = document.querySelector("[data-period-change]");
+      changeBadge.hidden = period !== "monthly" || data.month_change_pct === null;
+      if (!changeBadge.hidden) {
+        const change = data.month_change_pct;
+        changeBadge.textContent = `${change > 0 ? "+" : ""}${change.toFixed(1)}% vs. mês anterior`;
+        changeBadge.classList.toggle("is-negative", change < 0);
+      }
+      setText("[data-table-count]", `${data.expense_count} ${data.expense_count === 1 ? "lançamento" : "lançamentos"}`);
+      setActivePeriod(period);
+      document.querySelector(`[data-kpi-total="${period}"]`).textContent = formatter.format(data.total);
+      document.querySelector(`[data-kpi-count="${period}"]`).textContent = `${data.expense_count} lançamentos`;
+      updateTable(data);
+      drawChart(data);
+      state.rangeLabel = data.range_label;
+      state.committedPeriod = period;
+      state.committedWeek = week;
+    } catch (error) {
+      if (requestId === state.request) {
+        state.period = state.committedPeriod;
+        state.week = state.committedWeek;
+        setActivePeriod(state.committedPeriod);
+        setText("[data-chart-eyebrow]", labels[state.committedPeriod][0]);
+        setText("[data-chart-title]", labels[state.committedPeriod][1]);
+        setText("[data-range-label]", state.rangeLabel);
+        hint.hidden = state.committedPeriod !== "weekly";
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.textContent = error.message;
+        row.append(cell);
+        tableBody.replaceChildren(row);
+      }
+    }
+  }
+
+  root.addEventListener("click", (event) => {
+    const tab = event.target.closest("[data-period]");
+    if (tab) {
+      setActivePeriod(tab.dataset.period);
+      loadPeriod(tab.dataset.period, tab.dataset.period === "weekly" ? initialWeek : 1);
+    }
+  });
+  root.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    const tabs = [...root.querySelectorAll("[data-period]")];
+    const activeIndex = tabs.findIndex((tab) => tab.getAttribute("aria-selected") === "true");
+    const nextIndex = (activeIndex + (event.key === "ArrowRight" ? 1 : 2)) % 3;
+    tabs[nextIndex].focus();
+    tabs[nextIndex].click();
+  });
+
+  Promise.all(["daily", "weekly", "monthly"].map(async (period) => {
+    try {
+      const response = await fetch(`/api/dashboard?period=${period}&week=${period === "weekly" ? initialWeek : 1}`);
+      if (!response.ok) return;
+      const data = await response.json();
+      document.querySelector(`[data-kpi-total="${period}"]`).textContent = formatter.format(data.total);
+      document.querySelector(`[data-kpi-count="${period}"]`).textContent = `${data.expense_count} lançamentos`;
+    } catch (_error) {
+      // A primeira carga do período ativo exibe o erro no painel.
+    }
+  }));
+  loadPeriod("daily", initialWeek);
+})();
