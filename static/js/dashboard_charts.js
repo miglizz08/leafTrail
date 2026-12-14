@@ -130,13 +130,14 @@
       dataLabels: { enabled: false },
       grid: { borderColor: "transparent", xaxis: { lines: { show: false } }, yaxis: { lines: { show: false } } },
       tooltip: { theme: "dark", y: { formatter: (value) => formatter.format(value) } },
-      noData: { text: "Sem gastos neste período" },
+      noData: { text: "Sem gastos neste período", align: "center", verticalAlign: "middle", style: { color: "#71717A", fontSize: "14px", fontFamily: "inherit" } },
     };
 
     let options;
     if (state.period === "daily") {
+      const dailyChart = Number(data.total) > 0 ? data.chart : [];
       const colorsByLabel = new Map(data.categories.map((category) => [category.label, categoryColor(category.key)]));
-      options = { ...shared, colors: data.chart.map((item) => colorsByLabel.get(item.label) || CATEGORY_COLORS.outros), series: data.chart.map((item) => item.value), labels: data.chart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
+      options = { ...shared, colors: dailyChart.map((item) => colorsByLabel.get(item.label) || CATEGORY_COLORS.outros), series: dailyChart.map((item) => item.value), labels: dailyChart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
     } else if (state.period === "weekly") {
       options = { ...shared, colors: data.chart.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : "rgba(139, 92, 246, 0.35)"), series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 7, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
     } else {
@@ -154,7 +155,9 @@
   function updateDonutCenter(data) {
     const center = document.querySelector("[data-donut-center]");
     if (!center) return;
-    center.hidden = false;
+    const hasExpenses = Number(data.total) > 0 && data.chart.some((item) => Number(item.value) > 0);
+    center.hidden = !hasExpenses;
+    if (!hasExpenses) return;
     setText("[data-donut-label]", "Total hoje");
     setText("[data-donut-value]", formatter.format(data.total));
   }
