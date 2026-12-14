@@ -98,10 +98,6 @@ def login_required(view):
             if request.path.startswith("/api/"):
                 return jsonify({"error": "Autenticação necessária."}), 401
             return redirect(url_for("login", next=request.path))
-        if not user["email_verificado_em"] and request.endpoint not in {"logout", "verify_email", "resend_verification"}:
-            if request.path.startswith("/api/"):
-                return jsonify({"error": "Confirme seu e-mail antes de continuar."}), 403
-            return redirect(url_for("verify_email_notice"))
         return view(*args, **kwargs)
 
     return wrapped
@@ -258,8 +254,6 @@ def login():
         else:
             session.clear()
             session["user_id"] = user["id"]
-            if not user["email_verificado_em"]:
-                return redirect(url_for("verify_email_notice"))
             return redirect(request.args.get("next") or url_for("dashboard"))
     return render_template("auth.html", mode="login", error=error)
 
@@ -278,25 +272,20 @@ def register():
         elif len(password) < 8:
             error = "A senha deve ter pelo menos 8 caracteres."
         else:
-            token = create_token()
             connection = get_connection(app.config["DATABASE_PATH"])
             try:
-                connection.execute(
-                    """INSERT INTO usuarios
-                       (email, nome, senha_hash, token_verificacao_hash, token_verificacao_expira_em)
-                       VALUES (?, ?, ?, ?, ?)""",
-                    (email, name, generate_password_hash(password), hash_token(token),
-                     (utc_now() + timedelta(minutes=app.config["EMAIL_TOKEN_TTL_MINUTES"])).isoformat()),
-                )
+                connection.execute("INSERT INTO usuarios (email, nome, senha_hash) VALUES (?, ?, ?)",
+                                    (email, name, generate_password_hash(password)))
+                user_id = connection.execute("SELECT id FROM usuarios WHERE email = ?", (email,)).fetchone()["id"]
                 connection.commit()
             except sqlite3.IntegrityError:
                 error = "Este e-mail já está cadastrado."
             finally:
                 connection.close()
             if error is None:
-                link = url_for("verify_email", token=token, _external=True)
-                send_account_email(email, "Confirme seu e-mail no Leaf Trail", f"Abra este link para confirmar sua conta: {link}")
-                return render_template("auth.html", mode="registered")
+                session.clear()
+                session["user_id"] = user_id
+                return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="register", error=error)
 
 
