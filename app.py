@@ -159,6 +159,16 @@ def format_csv_amount(value):
     return f"{localized_whole},{cents}"
 
 
+def pdf_paragraph_text(value):
+    text = str(value or "").replace("\r\n", "\n").replace("\r", "\n")
+    text = "".join(
+        character
+        for character in text
+        if character == "\n" or ord(character) >= 32
+    )
+    return escape(text.replace("\t", "    ")).replace("\n", "<br/>")
+
+
 @app.template_filter("brl")
 def format_brl(value):
     whole, cents = f"{value:.2f}".split(".")
