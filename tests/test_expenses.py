@@ -71,7 +71,7 @@ def test_dashboard_displays_database_total(client, database_path, monkeypatch):
 
     assert response.status_code == 200
     assert "R$ 23,50".encode() in response.data
-    assert b"1 lanÃ§amento" in response.data
+    assert "1 lançamento".encode("utf-8") in response.data
 
 
 def test_dashboard_api_returns_daily_expenses(client, database_path, monkeypatch):
