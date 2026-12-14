@@ -7,6 +7,7 @@ Aplicação web para registrar e acompanhar gastos pessoais. O projeto usa Flask
 - Cadastrar gastos com data, valor, categoria e descrição.
 - Listar, editar e excluir gastos.
 - Consultar totais, gráficos e lançamentos por período.
+- Exportar todos os gastos em CSV para planilhas.
 - Validar os dados no servidor antes de gravar.
 
 ## Tecnologias
@@ -52,3 +53,7 @@ python -m playwright install chromium
 [`database/schema.sql`](database/schema.sql) documenta a estrutura inicial. A aplicação também cria essa tabela automaticamente. Alterações futuras devem ser registradas como migrations em `database/migrations/`.
 
 O app valida no servidor que o valor seja positivo, que a data seja válida, que a categoria esteja na lista permitida e que a descrição tenha no máximo 255 caracteres. Autenticação e dados separados por usuário ainda não fazem parte do MVP.
+
+## Exportação
+
+Use **Exportar CSV** na dashboard para baixar todos os gastos cadastrados, independentemente do período selecionado. O arquivo usa separador e números compatíveis com planilhas em português.
