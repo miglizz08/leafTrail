@@ -126,8 +126,6 @@
     const shared = {
       chart: { type: state.period === "daily" ? "donut" : state.period === "weekly" ? "bar" : "area", height: 290, background: "transparent", foreColor: "#a4a4af", toolbar: { show: false }, animations: { enabled: true, speed: 350 }, events: {
         dataPointSelection: (_event, _context, config) => { if (state.period === "weekly" && config.dataPointIndex >= 0) { state.week = config.dataPointIndex + 1; loadPeriod("weekly", state.week); } },
-        dataPointMouseEnter: (_event, _context, config) => { if (state.period === "daily") updateDonutCenter(data, config.dataPointIndex); },
-        dataPointMouseLeave: () => { if (state.period === "daily") updateDonutCenter(data, -1); },
       } },
       dataLabels: { enabled: false },
       grid: { borderColor: "transparent", xaxis: { lines: { show: false } }, yaxis: { lines: { show: false } } },
