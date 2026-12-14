@@ -1004,7 +1004,7 @@ select option {
 .dashboard-eyebrow { color: var(--color-text-muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; }
 .dashboard-chart-wrap { position: relative; min-height: 306px; margin-top: 16px; }
 .dashboard-chart { position: relative; min-height: 290px; }
-.chart-center-overlay { position: absolute; z-index: 1; top: 50%; left: 50%; display: grid; gap: 5px; justify-items: center; max-width: 44%; transform: translate(-50%, -58%); pointer-events: none; text-align: center; }
+.chart-center-overlay { position: absolute; z-index: 1; top: calc(50% - 18px); left: 50%; display: grid; gap: 5px; justify-items: center; max-width: 44%; transform: translate(-50%, -50%); pointer-events: none; text-align: center; }
 .chart-center-overlay span { color: var(--color-text-muted); font-size: 11px; }
 .chart-center-overlay strong { color: var(--color-text); font-size: 16px; font-variant-numeric: tabular-nums; }
 .dashboard-hint { margin-top: 4px; color: var(--color-text-muted); font-size: 12px; }
