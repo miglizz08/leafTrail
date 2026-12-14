@@ -8,13 +8,13 @@
   const labels = { daily: ["RESUMO DIÁRIO", "Gastos de Hoje"], weekly: ["RESUMO SEMANAL", "Gastos da Semana"], monthly: ["EVOLUÇÃO", "Evolução Mensal"] };
   const BRAND_PURPLE = "#8B5CF6";
   const CATEGORY_COLORS = Object.freeze({
-    alimentacao: "#10B981",
-    transporte: "#3B82F6",
-    contas_assinaturas: "#06B6D4",
-    lazer: "#EC4899",
-    saude: "#8B5CF6",
-    compras: "#F59E0B",
-    outros: "#64748B",
+    alimentacao: { light: "#8B5CF6", dark: "#8B5CF6" },
+    contas_assinaturas: { light: "#2563EB", dark: "#3B82F6" },
+    transporte: { light: "#D97706", dark: "#F59E0B" },
+    lazer: { light: "#DB2777", dark: "#EC4899" },
+    saude: { light: "#059669", dark: "#10B981" },
+    compras: { light: "#C2410C", dark: "#FB923C" },
+    outros: { light: "#475569", dark: "#64748B" },
   });
   const currentDay = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })).getDate();
   const initialWeek = Math.min(Math.ceil(currentDay / 7), 4);
@@ -29,7 +29,12 @@
   };
   const tableBody = document.querySelector(".tabela-gastos tbody");
   const tableTitle = document.querySelector("[data-summary-title]");
-  const tableTotal = document.querySelector("[data-summary-total]");
+  const rangeLabel = document.querySelector("[data-range-label]");
+  let activeDashboardData = null;
+
+  function themeValue(name, fallback) {
+    return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+  }
 
   function setText(selector, value) {
     const element = document.querySelector(selector);
@@ -41,7 +46,8 @@
   }
 
   function categoryColor(category) {
-    return CATEGORY_COLORS[category] || CATEGORY_COLORS.outros;
+    const theme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    return (CATEGORY_COLORS[category] || CATEGORY_COLORS.outros)[theme];
   }
 
   function setCategoryBadgeColor(badge, category) {
@@ -66,7 +72,6 @@
     if (!tableBody) return;
     tableBody.replaceChildren();
     tableTitle.textContent = data.table_mode === "categories" ? `Categorias — ${data.range_label}` : labels[state.period][1];
-    tableTotal.textContent = formatter.format(data.total);
     const head = document.querySelector("[data-table-head-row]");
 
     if (data.table_mode === "categories") {
@@ -123,25 +128,31 @@
   }
 
   function drawChart(data) {
+    activeDashboardData = data;
+    const chartText = themeValue("--color-text-muted", "#a4a4af");
+    const tooltipTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    const hasChartData = data.chart.some((item) => Number(item.value) > 0);
+    const chartData = hasChartData ? data.chart : [];
+    document.querySelector(".dashboard-chart-wrap").classList.toggle("is-empty", !hasChartData);
     const shared = {
-      chart: { type: state.period === "daily" ? "donut" : state.period === "weekly" ? "bar" : "area", height: 290, background: "transparent", foreColor: "#a4a4af", toolbar: { show: false }, animations: { enabled: true, speed: 350 }, events: {
+      chart: { type: state.period === "daily" ? "donut" : state.period === "weekly" ? "bar" : "area", height: hasChartData ? 290 : 164, background: "transparent", foreColor: chartText, toolbar: { show: false }, animations: { enabled: true, speed: 350 }, events: {
         dataPointSelection: (_event, _context, config) => { if (state.period === "weekly" && config.dataPointIndex >= 0) { state.week = config.dataPointIndex + 1; loadPeriod("weekly", state.week); } },
       } },
       dataLabels: { enabled: false },
       grid: { borderColor: "transparent", xaxis: { lines: { show: false } }, yaxis: { lines: { show: false } } },
-      tooltip: { theme: "dark", y: { formatter: (value) => formatter.format(value) } },
-      noData: { text: "Sem gastos neste período", align: "center", verticalAlign: "middle", style: { color: "#71717A", fontSize: "14px", fontFamily: "inherit" } },
+      tooltip: { theme: tooltipTheme, y: { formatter: (value) => formatter.format(value) } },
+      noData: { text: "Sem gastos neste período", align: "center", verticalAlign: "middle", style: { color: chartText, fontSize: "14px", fontFamily: "inherit" } },
     };
 
     let options;
     if (state.period === "daily") {
-      const dailyChart = Number(data.total) > 0 ? data.chart : [];
+      const dailyChart = Number(data.total) > 0 ? chartData : [];
       const colorsByLabel = new Map(data.categories.map((category) => [category.label, categoryColor(category.key)]));
-      options = { ...shared, colors: dailyChart.map((item) => colorsByLabel.get(item.label) || CATEGORY_COLORS.outros), series: dailyChart.map((item) => item.value), labels: dailyChart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
+      options = { ...shared, colors: dailyChart.map((item) => colorsByLabel.get(item.label) || categoryColor("outros")), series: dailyChart.map((item) => item.value), labels: dailyChart.map((item) => item.label), legend: { position: "bottom", fontSize: "13px", fontWeight: 500, formatter: (name, opts) => `${name} · ${formatter.format(opts.w.globals.series[opts.seriesIndex])}`, labels: { colors: chartText }, markers: { radius: 8 } }, stroke: { width: 3, colors: [themeValue("--color-surface", "#111118")] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
     } else if (state.period === "weekly") {
-      options = { ...shared, colors: data.chart.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : "rgba(139, 92, 246, 0.35)"), series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 7, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
+      options = { ...shared, colors: chartData.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : "rgba(139, 92, 246, 0.35)"), series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 7, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
     } else {
-      options = { ...shared, colors: [BRAND_PURPLE], series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), crosshairs: { show: true, stroke: { color: "#a796ff", width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3, colors: [BRAND_PURPLE] }, markers: { size: 0, colors: [BRAND_PURPLE], strokeColors: "#F4F4F5", strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, tooltip: { ...shared.tooltip, marker: { show: true, fillColors: [BRAND_PURPLE] } }, fill: { type: "gradient", colors: [BRAND_PURPLE], gradient: { shadeIntensity: 0, opacityFrom: 0.22, opacityTo: 0.02, stops: [0, 90, 100] } }, legend: { show: false } };
+      options = { ...shared, colors: [BRAND_PURPLE], series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), crosshairs: { show: true, stroke: { color: "#a796ff", width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3, colors: [BRAND_PURPLE] }, markers: { size: 0, colors: [BRAND_PURPLE], strokeColors: themeValue("--color-surface", "#111118"), strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, tooltip: { ...shared.tooltip, marker: { show: true, fillColors: [BRAND_PURPLE] } }, fill: { type: "gradient", colors: [BRAND_PURPLE], gradient: { shadeIntensity: 0, opacityFrom: 0.22, opacityTo: 0.02, stops: [0, 90, 100] } }, legend: { show: false } };
     }
 
     if (state.chart) state.chart.destroy();
@@ -169,6 +180,7 @@
     setText("[data-chart-eyebrow]", labels[period][0]);
     setText("[data-chart-title]", labels[period][1]);
     setText("[data-range-label]", "Carregando…");
+    rangeLabel.hidden = period === "daily";
     const hint = document.querySelector("[data-chart-hint]");
     hint.hidden = period !== "weekly";
     try {
@@ -201,6 +213,7 @@
         setText("[data-chart-eyebrow]", labels[state.committedPeriod][0]);
         setText("[data-chart-title]", labels[state.committedPeriod][1]);
         setText("[data-range-label]", state.rangeLabel);
+        rangeLabel.hidden = state.committedPeriod === "daily";
         hint.hidden = state.committedPeriod !== "weekly";
         const row = document.createElement("tr");
         const cell = document.createElement("td");
@@ -218,6 +231,10 @@
       setActivePeriod(tab.dataset.period);
       loadPeriod(tab.dataset.period, tab.dataset.period === "weekly" ? initialWeek : 1);
     }
+  });
+  window.addEventListener("leaftrail:themechange", () => {
+    applyCategoryBadgeColors();
+    if (activeDashboardData) drawChart(activeDashboardData);
   });
   applyCategoryBadgeColors();
   Promise.all(["daily", "weekly", "monthly"].map(async (period) => {
