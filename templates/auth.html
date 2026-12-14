@@ -6,49 +6,57 @@
   <title>Leaf Trail | Conta</title>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
+<body class="auth-body">
+  <canvas id="auth-dot-canvas" aria-hidden="true"></canvas>
+  <div class="auth-vignette" aria-hidden="true"></div>
   <main class="auth-page">
     <section class="card auth-card" aria-labelledby="auth-title">
-      <p class="tag"><span></span> Leaf Trail</p>
+      <header class="auth-brand">
+        <span class="auth-brand-name">Leaf Trail</span>
+      </header>
       {% if mode == 'login' %}
-        <h1 id="auth-title">Entrar</h1>
-        <form method="post">
-          <label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email">
-          <label for="senha">Senha</label><input id="senha" name="senha" type="password" required autocomplete="current-password">
-          {% if error %}<p class="form-message-error">{{ error }}</p>{% endif %}
+        <div class="auth-heading"><h1 id="auth-title">Bem-vindo de volta</h1><p>Entre para acompanhar seus gastos.</p></div>
+        <form method="post" class="auth-form">
+          <label for="email">E-mail</label><input id="email" name="email" type="email" placeholder="seu@email.com" required autocomplete="email">
+          <label for="senha">Senha</label><div class="auth-password-field"><input id="senha" name="senha" type="password" placeholder="••••••••" required autocomplete="current-password"><button class="auth-password-toggle" type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.7"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.2 3.8M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.2 0 2.3-.3 3.3-.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
+          <a class="auth-forgot" href="{{ url_for('forgot_password') }}">Esqueceu a senha?</a>
+          {% if error %}<p class="form-message-error" role="alert">{{ error }}</p>{% endif %}
           <button class="btn btn-save" type="submit">Entrar</button>
         </form>
-        <p><a href="{{ url_for('forgot_password') }}">Esqueci minha senha</a> · <a href="{{ url_for('register') }}">Criar conta</a></p>
+        <p class="auth-switch">Ainda não tem uma conta? <a href="{{ url_for('register') }}">Criar conta</a></p>
       {% elif mode == 'register' %}
-        <h1 id="auth-title">Criar conta</h1>
-        <form method="post">
+        <div class="auth-heading"><h1 id="auth-title">Criar sua conta</h1><p>Organize seus gastos em um só lugar.</p></div>
+        <form method="post" class="auth-form">
           <label for="nome">Nome</label><input id="nome" name="nome" required autocomplete="name">
-          <label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email">
-          <label for="senha">Senha</label><input id="senha" name="senha" type="password" minlength="8" required autocomplete="new-password">
-          {% if error %}<p class="form-message-error">{{ error }}</p>{% endif %}
-          <button class="btn btn-save" type="submit">Cadastrar</button>
+          <label for="email">E-mail</label><input id="email" name="email" type="email" placeholder="seu@email.com" required autocomplete="email">
+          <label for="senha">Senha</label><div class="auth-password-field"><input id="senha" name="senha" type="password" placeholder="••••••••" minlength="8" required autocomplete="new-password"><button class="auth-password-toggle" type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.7"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.2 3.8M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.2 0 2.3-.3 3.3-.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div>
+          {% if error %}<p class="form-message-error" role="alert">{{ error }}</p>{% endif %}
+          <button class="btn btn-save" type="submit">Criar conta</button>
         </form>
-        <p><a href="{{ url_for('login') }}">Já tenho uma conta</a></p>
+        <p class="auth-switch">Já tem uma conta? <a href="{{ url_for('login') }}">Entrar</a></p>
       {% elif mode == 'forgot' %}
-        <h1 id="auth-title">Recuperar senha</h1>
-        <form method="post"><label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email"><button class="btn btn-save" type="submit">Enviar instruções</button></form>
+        <div class="auth-heading"><h1 id="auth-title">Recuperar senha</h1><p>Informe seu e-mail para receber o link de redefinição.</p></div>
+        <form method="post" class="auth-form"><label for="email">E-mail</label><input id="email" name="email" type="email" placeholder="seu@email.com" required autocomplete="email"><button class="btn btn-save" type="submit">Enviar link</button></form>
         {% if message %}<p class="form-message-success" role="status">{{ message }}</p>{% endif %}
+        <p class="auth-switch"><a href="{{ url_for('login') }}">Voltar para entrar</a></p>
       {% elif mode == 'reset' %}
-        <h1 id="auth-title">Nova senha</h1>
-        <form method="post"><label for="senha">Senha</label><input id="senha" name="senha" type="password" minlength="8" required autocomplete="new-password"><button class="btn btn-save" type="submit">Salvar senha</button></form>
-        {% if error %}<p class="form-message-error">{{ error }}</p>{% endif %}
+        <div class="auth-heading"><h1 id="auth-title">Nova senha</h1><p>Escolha uma senha com pelo menos 8 caracteres.</p></div>
+        <form method="post" class="auth-form"><label for="senha">Senha</label><div class="auth-password-field"><input id="senha" name="senha" type="password" placeholder="••••••••" minlength="8" required autocomplete="new-password"><button class="auth-password-toggle" type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.7"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.2 3.8M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6c1.2 0 2.3-.3 3.3-.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div><button class="btn btn-save" type="submit">Salvar senha</button></form>
+        {% if error %}<p class="form-message-error" role="alert">{{ error }}</p>{% endif %}
       {% elif mode == 'registered' %}
-        <h1 id="auth-title">Confira seu e-mail</h1><p>Enviamos um link para confirmar sua conta antes do primeiro acesso.</p>
+        <div class="auth-heading"><h1 id="auth-title">Confira seu e-mail</h1><p>Enviamos um link para confirmar sua conta antes do primeiro acesso.</p></div>
       {% elif mode == 'verify_notice' %}
-        <h1 id="auth-title">Confirme seu e-mail</h1><p>Use o link enviado para seu e-mail para liberar sua conta.</p><form method="post" action="{{ url_for('resend_verification') }}"><button class="btn btn-save" type="submit">Reenviar link</button></form>
+        <div class="auth-heading"><h1 id="auth-title">Confirme seu e-mail</h1><p>Use o link enviado para seu e-mail para liberar sua conta.</p></div><form method="post" action="{{ url_for('resend_verification') }}" class="auth-form"><button class="btn btn-save" type="submit">Reenviar link</button></form>
       {% elif mode == 'verified' %}
-        <h1 id="auth-title">E-mail confirmado</h1><p>Sua conta está pronta para uso.</p><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
+        <div class="auth-heading"><h1 id="auth-title">E-mail confirmado</h1><p>Sua conta está pronta para uso.</p></div><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
       {% elif mode == 'reset_done' %}
-        <h1 id="auth-title">Senha atualizada</h1><p>Agora você pode entrar com sua nova senha.</p><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
+        <div class="auth-heading"><h1 id="auth-title">Senha atualizada</h1><p>Agora você pode entrar com sua nova senha.</p></div><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
       {% else %}
-        <p>{{ message or error }}</p><a class="btn btn-save" href="{{ url_for('login') }}">Voltar</a>
+        <div class="auth-heading"><p>{{ message or error }}</p></div><a class="btn btn-save" href="{{ url_for('login') }}">Voltar</a>
       {% endif %}
     </section>
   </main>
+  <script src="{{ url_for('static', filename='js/auth_dots.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/auth_password_toggle.js') }}" defer></script>
 </body>
 </html>
