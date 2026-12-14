@@ -36,6 +36,7 @@
       const active = button.dataset.period === period;
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-selected", String(active));
+      button.setAttribute("aria-pressed", String(active));
     });
   }
 
