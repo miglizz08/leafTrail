@@ -55,6 +55,12 @@ def init_db(database_path=None):
             actual_columns = {
                 row["name"] for row in connection.execute("PRAGMA table_info(gastos)")
             }
+            required_user_columns = {"id", "email", "senha_hash", "email_verificado_em"}
+            actual_user_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(usuarios)")
+            }
+            if not required_user_columns.issubset(actual_user_columns):
+                raise DatabaseConfigurationError("Invalid usuarios schema.")
             if not required_columns.issubset(actual_columns):
                 raise DatabaseConfigurationError("A tabela gastos está com estrutura inválida.")
         finally:
