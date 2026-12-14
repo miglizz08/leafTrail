@@ -40,6 +40,17 @@ def init_db(database_path=None):
         connection.row_factory = sqlite3.Row
         try:
             connection.executescript(schema_path.read_text(encoding="utf-8"))
+            expense_columns = {
+                row["name"] for row in connection.execute("PRAGMA table_info(gastos)")
+            }
+            if "usuario_id" not in expense_columns:
+                connection.execute(
+                    "ALTER TABLE gastos ADD COLUMN usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE"
+                )
+                connection.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_gastos_usuario_data ON gastos(usuario_id, data DESC, id DESC)"
+                )
+                connection.commit()
             required_columns = {"id", "data", "valor", "categoria", "descricao"}
             actual_columns = {
                 row["name"] for row in connection.execute("PRAGMA table_info(gastos)")
