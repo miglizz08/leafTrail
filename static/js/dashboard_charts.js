@@ -148,20 +148,15 @@
     if (state.chart) state.chart.destroy();
     state.chart = new ApexCharts(chartElement, options);
     state.chart.render();
-    if (state.period === "daily") updateDonutCenter(data, -1);
+    if (state.period === "daily") updateDonutCenter(data);
   }
 
-  function updateDonutCenter(data, index) {
+  function updateDonutCenter(data) {
     const center = document.querySelector("[data-donut-center]");
     if (!center) return;
     center.hidden = false;
-    if (index >= 0 && data.chart[index]) {
-      setText("[data-donut-label]", data.chart[index].label);
-      setText("[data-donut-value]", formatter.format(data.chart[index].value));
-    } else {
-      setText("[data-donut-label]", "Total hoje");
-      setText("[data-donut-value]", formatter.format(data.total));
-    }
+    setText("[data-donut-label]", "Total hoje");
+    setText("[data-donut-value]", formatter.format(data.total));
   }
 
   async function loadPeriod(period, week = state.week) {
