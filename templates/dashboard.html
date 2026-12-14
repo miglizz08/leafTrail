@@ -97,6 +97,12 @@
                 <span class="expense-count">{{ expense_count }} {{ "lançamento" if expense_count == 1 else "lançamentos" }}</span>
               {% endif %}
             </div>
+            {% if not db_error %}
+            <a class="dashboard-export" href="{{ url_for('export_expenses_csv') }}" aria-label="Exportar todos os gastos em CSV">
+              <i class="fa-solid fa-file-csv" aria-hidden="true"></i>
+              <span>Exportar CSV</span>
+            </a>
+            {% endif %}
           </div>
 
           <div class="table-wrapper">
