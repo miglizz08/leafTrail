@@ -972,6 +972,7 @@ select option {
   opacity: 0;
   transform: scaleX(0);
   transform-origin: center;
+  transition: opacity 240ms ease, transform 240ms ease;
 }
 .dashboard-kpi[aria-pressed="true"]::before { opacity: 1; transform: scaleX(1); }
 .dashboard-kpi span { font-size: 13px; font-weight: 600; }
