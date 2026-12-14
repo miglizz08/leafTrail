@@ -975,7 +975,8 @@ select option {
   transition: opacity 240ms ease, transform 240ms ease;
 }
 .dashboard-kpi[aria-pressed="true"]::before { opacity: 1; transform: scaleX(1); }
-.dashboard-kpi span { font-size: 13px; font-weight: 600; }
+.dashboard-kpi[aria-pressed="true"] span { color: #F4F4F5; font-weight: 600; }
+.dashboard-kpi span { font-size: 13px; font-weight: 500; }
 .dashboard-kpi strong { color: var(--color-text); font-size: clamp(19px, 2vw, 25px); font-variant-numeric: tabular-nums; }
 .dashboard-kpi small { color: var(--color-text-muted); font-size: 12px; }
 
