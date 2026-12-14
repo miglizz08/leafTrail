@@ -10,7 +10,6 @@ CREATE TABLE IF NOT EXISTS usuarios (
   token_reset_expira_em TEXT,
   criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
 CREATE TABLE IF NOT EXISTS gastos (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   usuario_id INTEGER REFERENCES usuarios(id) ON DELETE CASCADE,
@@ -26,4 +25,3 @@ CREATE TABLE IF NOT EXISTS gastos (
   descricao TEXT CHECK (descricao IS NULL OR length(descricao) <= 255)
 );
 
-CREATE INDEX IF NOT EXISTS idx_gastos_usuario_data ON gastos(usuario_id, data DESC, id DESC);
