@@ -56,7 +56,7 @@ def test_user_can_create_edit_and_delete_expense(live_app):
             delete_dialog = page.get_by_role("dialog", name="Excluir gasto?")
             expect(delete_dialog).to_be_visible()
             delete_dialog.get_by_role("button", name="Excluir").click()
-            expect(page.get_by_role("heading", name="Nenhum gasto registrado ainda")).to_be_visible()
+            expect(page.get_by_role("cell", name="Nenhum gasto neste período.")).to_be_visible()
             expect(page.locator("[data-summary-total]")).to_have_text("R$ 0,00")
         finally:
             browser.close()
