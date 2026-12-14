@@ -117,10 +117,10 @@
                     <span class="expense-description">{{ expense.descricao or "Sem descrição" }}</span>
                     <span class="mobile-expense-meta">
                       <time>{{ expense.data | expense_date }}</time>
-                      <span class="badge-simples">{{ category_labels.get(expense.categoria, expense.categoria) }}</span>
+                      <span class="badge-simples" data-category="{{ expense.categoria }}">{{ category_labels.get(expense.categoria, expense.categoria) }}</span>
                     </span>
                   </td>
-                  <td class="column-category"><span class="badge-simples">{{ category_labels.get(expense.categoria, expense.categoria) }}</span>
+                  <td class="column-category"><span class="badge-simples" data-category="{{ expense.categoria }}">{{ category_labels.get(expense.categoria, expense.categoria) }}</span>
                   </td>
                   <td class="valor">{{ expense.valor | brl }}</td>
                   <td class="acoes">

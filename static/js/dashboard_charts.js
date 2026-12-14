@@ -6,7 +6,16 @@
   const formatter = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
   const dateFormatter = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
   const labels = { daily: ["RESUMO DIÁRIO", "Gastos de Hoje"], weekly: ["RESUMO SEMANAL", "Gastos da Semana"], monthly: ["EVOLUÇÃO", "Evolução Mensal"] };
-  const colors = ["#6c4ef7", "#a796ff", "#7457ff", "#8f7aff", "#b8aaff"];
+  const BRAND_PURPLE = "#8B5CF6";
+  const CATEGORY_COLORS = Object.freeze({
+    alimentacao: "#10B981",
+    transporte: "#3B82F6",
+    contas_assinaturas: "#06B6D4",
+    lazer: "#EC4899",
+    saude: "#8B5CF6",
+    compras: "#F59E0B",
+    outros: "#64748B",
+  });
   const currentDay = new Date(new Date().toLocaleString("en-US", { timeZone: "America/Sao_Paulo" })).getDate();
   const initialWeek = Math.min(Math.ceil(currentDay / 7), 4);
   const state = {
@@ -31,6 +40,21 @@
     return `${count} ${count === 1 ? "lançamento" : "lançamentos"}`;
   }
 
+  function categoryColor(category) {
+    return CATEGORY_COLORS[category] || CATEGORY_COLORS.outros;
+  }
+
+  function setCategoryBadgeColor(badge, category) {
+    badge.dataset.category = category;
+    badge.style.setProperty("--category-color", categoryColor(category));
+  }
+
+  function applyCategoryBadgeColors() {
+    document.querySelectorAll(".badge-simples[data-category]").forEach((badge) => {
+      setCategoryBadgeColor(badge, badge.dataset.category);
+    });
+  }
+
   function setActivePeriod(period) {
     root.querySelectorAll("[data-period]").forEach((button) => {
       const active = button.dataset.period === period;
@@ -47,12 +71,19 @@
 
     if (data.table_mode === "categories") {
       head.innerHTML = "<th>Categoria</th><th>Impacto %</th><th>Total</th>";
-      const maxTotal = Math.max(data.total, 0.01);
       data.categories.forEach((category) => {
         const row = document.createElement("tr");
         const share = data.total ? (category.total / data.total) * 100 : 0;
-        row.innerHTML = `<td></td><td class="impact-cell"><span>${share.toFixed(1)}%</span><div class="impact-track"><span style="width:${share.toFixed(2)}%"></span></div></td><td class="valor"></td>`;
-        row.cells[0].textContent = category.label;
+        row.innerHTML = '<td></td><td class="impact-cell"><span></span><div class="impact-track"><span></span></div></td><td class="valor"></td>';
+        const badge = document.createElement("span");
+        badge.className = "badge-simples";
+        badge.textContent = category.label;
+        setCategoryBadgeColor(badge, category.key);
+        row.cells[0].append(badge);
+        row.cells[1].firstElementChild.textContent = `${share.toFixed(1)}%`;
+        const track = row.cells[1].querySelector(".impact-track");
+        track.style.setProperty("--category-color", categoryColor(category.key));
+        track.firstElementChild.style.width = `${share.toFixed(2)}%`;
         row.cells[2].textContent = formatter.format(category.total);
         tableBody.append(row);
       });
@@ -67,7 +98,11 @@
       row.innerHTML = '<td class="column-date"></td><td class="description-cell"></td><td class="column-category"></td><td class="valor"></td><td class="acoes"></td>';
       row.cells[0].textContent = expenseDate;
       row.cells[1].textContent = expense.description;
-      row.cells[2].textContent = expense.category_label;
+      const categoryBadge = document.createElement("span");
+      categoryBadge.className = "badge-simples";
+      categoryBadge.textContent = expense.category_label;
+      setCategoryBadgeColor(categoryBadge, expense.category);
+      row.cells[2].append(categoryBadge);
       row.cells[3].textContent = formatter.format(expense.amount);
       const edit = document.createElement("a");
       edit.className = "action-btn";
@@ -94,7 +129,6 @@
         dataPointMouseEnter: (_event, _context, config) => { if (state.period === "daily") updateDonutCenter(data, config.dataPointIndex); },
         dataPointMouseLeave: () => { if (state.period === "daily") updateDonutCenter(data, -1); },
       } },
-      colors,
       dataLabels: { enabled: false },
       grid: { borderColor: "transparent", xaxis: { lines: { show: false } }, yaxis: { lines: { show: false } } },
       tooltip: { theme: "dark", y: { formatter: (value) => formatter.format(value) } },
@@ -103,11 +137,12 @@
 
     let options;
     if (state.period === "daily") {
-      options = { ...shared, series: data.chart.map((item) => item.value), labels: data.chart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
+      const colorsByLabel = new Map(data.categories.map((category) => [category.label, categoryColor(category.key)]));
+      options = { ...shared, colors: data.chart.map((item) => colorsByLabel.get(item.label) || CATEGORY_COLORS.outros), series: data.chart.map((item) => item.value), labels: data.chart.map((item) => item.label), legend: { position: "bottom", labels: { colors: "#a4a4af" }, markers: { radius: 8 } }, stroke: { width: 3, colors: ["#111118"] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
     } else if (state.period === "weekly") {
-      options = { ...shared, series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 7, columnWidth: "42%", distributed: true } }, colors: data.chart.map((_item, index) => index === state.week - 1 ? "#6c4ef7" : "#292735"), states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
+      options = { ...shared, colors: data.chart.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : "rgba(139, 92, 246, 0.35)"), series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 7, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
     } else {
-      options = { ...shared, series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), crosshairs: { show: true, stroke: { color: "#a796ff", width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3 }, markers: { size: 0, colors: ["#8b5cf6"], strokeColors: "#c4b5fd", strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, fill: { type: "gradient", gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02, stops: [0, 90, 100] } }, legend: { show: false } };
+      options = { ...shared, colors: [BRAND_PURPLE], series: [{ name: "Gastos", data: data.chart.map((item) => item.value) }], xaxis: { categories: data.chart.map((item) => item.label), crosshairs: { show: true, stroke: { color: "#a796ff", width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3, colors: [BRAND_PURPLE] }, markers: { size: 0, colors: [BRAND_PURPLE], strokeColors: "#F4F4F5", strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, tooltip: { ...shared.tooltip, marker: { show: true, fillColors: [BRAND_PURPLE] } }, fill: { type: "gradient", colors: [BRAND_PURPLE], gradient: { shadeIntensity: 0, opacityFrom: 0.22, opacityTo: 0.02, stops: [0, 90, 100] } }, legend: { show: false } };
     }
 
     if (state.chart) state.chart.destroy();
@@ -186,6 +221,7 @@
       loadPeriod(tab.dataset.period, tab.dataset.period === "weekly" ? initialWeek : 1);
     }
   });
+  applyCategoryBadgeColors();
   Promise.all(["daily", "weekly", "monthly"].map(async (period) => {
     try {
       const response = await fetch(`/api/dashboard?period=${period}&week=${period === "weekly" ? initialWeek : 1}`);

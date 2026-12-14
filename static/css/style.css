@@ -545,6 +545,12 @@ select option {
   font-weight: 500;
 }
 
+.badge-simples[data-category] {
+  border: 1px solid var(--category-color, var(--color-border));
+  background: color-mix(in srgb, var(--category-color, var(--color-border)) 14%, var(--color-surface-raised));
+  color: var(--color-text);
+}
+
 .acoes {
   text-align: right;
   white-space: nowrap;
@@ -1005,7 +1011,7 @@ select option {
 .dashboard-data-table td { padding-left: 16px; padding-right: 16px; }
 .impact-cell { min-width: 150px; }
 .impact-track { height: 6px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: var(--color-surface-raised); }
-.impact-track span { display: block; height: 100%; border-radius: inherit; background: var(--color-primary); }
+.impact-track span { display: block; height: 100%; border-radius: inherit; background: var(--category-color, var(--color-primary)); }
 .chart-tooltip { padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4); }
 .apexcharts-tooltip { border: 1px solid rgba(139, 92, 246, 0.45) !important; background: rgba(30, 27, 46, 0.94) !important; backdrop-filter: blur(8px); color: #fff !important; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4) !important; }
 .apexcharts-tooltip * { color: #fff !important; }
