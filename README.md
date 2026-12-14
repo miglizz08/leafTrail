@@ -8,11 +8,12 @@ Aplicação web para registrar e acompanhar gastos pessoais. O projeto usa Flask
 - Listar, editar e excluir gastos.
 - Consultar totais, gráficos e lançamentos por período.
 - Exportar todos os gastos em CSV para planilhas.
+- Exportar relatório paginado de todos os gastos em PDF.
 - Validar os dados no servidor antes de gravar.
 
 ## Tecnologias
 
-- Python 3.13+, Flask e SQLite (biblioteca padrão do Python)
+- Python 3.13+, Flask, SQLite (biblioteca padrão do Python) e ReportLab para PDFs
 - HTML, CSS e templates Jinja
 - pytest e Playwright para testes
 - Render para hospedar a aplicação web
@@ -56,4 +57,4 @@ O app valida no servidor que o valor seja positivo, que a data seja válida, que
 
 ## Exportação
 
-Use **Exportar CSV** na dashboard para baixar todos os gastos cadastrados, independentemente do período selecionado. O arquivo usa separador e números compatíveis com planilhas em português.
+Use **Exportar CSV** ou **Exportar PDF** na dashboard para baixar todos os gastos cadastrados, independentemente do período selecionado. O CSV usa separador e números compatíveis com planilhas em português; o PDF inclui totais, lançamentos e paginação.
