@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Leaf Trail | {{ "Editar gasto" if is_edit else "Novo gasto" }}</title>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -54,8 +55,13 @@
           <div class="tag"><span></span> Lançamentos</div>
           <h1>{{ "Editar Gasto" if is_edit else "Novo Gasto" }}</h1>
         </div>
-        <div class="data-topo">
-          <i class="fa-regular fa-calendar"></i> <time data-current-date></time>
+        <div class="header-actions">
+          <div class="data-topo">
+            <i class="fa-regular fa-calendar"></i> <time data-current-date></time>
+          </div>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Ativar tema claro">
+            <i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i>
+          </button>
         </div>
       </header>
 
