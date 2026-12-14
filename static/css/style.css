@@ -1002,7 +1002,8 @@ select option {
 .period-change.is-negative { border-color: rgba(244,63,94,.25); background: rgba(244,63,94,.1); color: #fda4af; }
 .dashboard-card-heading h2 { margin-top: 5px; font-size: 18px; }
 .dashboard-eyebrow { color: var(--color-text-muted); font-size: 10px; font-weight: 700; letter-spacing: .1em; }
-.dashboard-chart { position: relative; min-height: 290px; margin-top: 16px; }
+.dashboard-chart-wrap { position: relative; min-height: 306px; margin-top: 16px; }
+.dashboard-chart { position: relative; min-height: 290px; }
 .chart-center-overlay { position: absolute; z-index: 1; top: 50%; left: 50%; display: grid; gap: 5px; justify-items: center; max-width: 44%; transform: translate(-50%, -58%); pointer-events: none; text-align: center; }
 .chart-center-overlay span { color: var(--color-text-muted); font-size: 11px; }
 .chart-center-overlay strong { color: var(--color-text); font-size: 16px; font-variant-numeric: tabular-nums; }
