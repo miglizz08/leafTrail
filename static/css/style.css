@@ -1108,6 +1108,7 @@ select option {
   .dashboard-view { gap: 14px; }
   .dashboard-kpis { gap: 8px; }
   .dashboard-kpi { padding: 14px 12px; }
+  .apexcharts-legend { justify-content: center !important; }
   .dashboard-kpi span, .dashboard-kpi small { font-size: 11px; }
   .dashboard-kpi strong { font-size: 16px; }
   .dashboard-chart-card, .dashboard-table-card { padding: 18px 14px; }
