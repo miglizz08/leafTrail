@@ -1,14 +1,21 @@
 import csv
+import hashlib
+import os
 import re
+import secrets
+import smtplib
 import sqlite3
+from datetime import timezone
 from collections import defaultdict
 from datetime import date, datetime, timedelta
 from decimal import Decimal, InvalidOperation
+from email.message import EmailMessage
+from functools import wraps
 from io import BytesIO, StringIO
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from flask import Flask, Response, abort, jsonify, redirect, render_template, request, url_for
+from flask import Flask, Response, abort, jsonify, redirect, render_template, request, session, url_for
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -21,12 +28,15 @@ from reportlab.platypus import (
     Table,
     TableStyle,
 )
+from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.connection import DatabaseConfigurationError, get_connection, get_database_path, init_db
 
 
 app = Flask(__name__)
 app.config["DATABASE_PATH"] = get_database_path()
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", secrets.token_hex(32))
+app.config["EMAIL_TOKEN_TTL_MINUTES"] = int(os.getenv("EMAIL_TOKEN_TTL_MINUTES", "30"))
 init_db(app.config["DATABASE_PATH"])
 
 CATEGORIES = {
@@ -53,6 +63,69 @@ def local_today():
     if LOCAL_TIMEZONE is None:
         return date.today()
     return datetime.now(LOCAL_TIMEZONE).date()
+
+
+def utc_now():
+    return datetime.now(timezone.utc)
+
+
+def hash_token(token):
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def create_token():
+    return secrets.token_urlsafe(32)
+
+
+def current_user():
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    connection = get_connection(app.config["DATABASE_PATH"])
+    try:
+        return connection.execute(
+            "SELECT id, email, nome, email_verificado_em FROM usuarios WHERE id = ?", (user_id,)
+        ).fetchone()
+    finally:
+        connection.close()
+
+
+def login_required(view):
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        user = current_user()
+        if user is None:
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Autenticação necessária."}), 401
+            return redirect(url_for("login", next=request.path))
+        if not user["email_verificado_em"] and request.endpoint not in {"logout", "verify_email", "resend_verification"}:
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Confirme seu e-mail antes de continuar."}), 403
+            return redirect(url_for("verify_email_notice"))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
+def send_account_email(recipient, subject, text):
+    smtp_host = os.getenv("SMTP_HOST")
+    if not smtp_host:
+        app.logger.warning("SMTP não configurado; link de conta para %s: %s", recipient, text)
+        return
+    message = EmailMessage()
+    message["From"] = os.getenv("SMTP_FROM", os.getenv("SMTP_USER", "no-reply@leaftrail.local"))
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(text)
+    try:
+        with smtplib.SMTP(smtp_host, int(os.getenv("SMTP_PORT", "587")), timeout=15) as smtp:
+            if os.getenv("SMTP_STARTTLS", "1") == "1":
+                smtp.starttls()
+            if os.getenv("SMTP_USER"):
+                smtp.login(os.environ["SMTP_USER"], os.getenv("SMTP_PASSWORD", ""))
+            smtp.send_message(message)
+    except (OSError, smtplib.SMTPException):
+        app.logger.exception("Não foi possível enviar e-mail transacional para %s", recipient)
 
 
 def serialize_expense(expense):
@@ -169,6 +242,163 @@ def pdf_paragraph_text(value):
     return escape(text.replace("\t", "    ")).replace("\n", "<br/>")
 
 
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    error = None
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("senha", "")
+        connection = get_connection(app.config["DATABASE_PATH"])
+        try:
+            user = connection.execute("SELECT * FROM usuarios WHERE email = ?", (email,)).fetchone()
+        finally:
+            connection.close()
+        if user is None or not check_password_hash(user["senha_hash"], password):
+            error = "E-mail ou senha inválidos."
+        else:
+            session.clear()
+            session["user_id"] = user["id"]
+            if not user["email_verificado_em"]:
+                return redirect(url_for("verify_email_notice"))
+            return redirect(request.args.get("next") or url_for("dashboard"))
+    return render_template("auth.html", mode="login", error=error)
+
+
+@app.route("/cadastro", methods=["GET", "POST"])
+def register():
+    error = None
+    if request.method == "POST":
+        name = request.form.get("nome", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("senha", "")
+        if len(name) < 2 or len(name) > 120:
+            error = "Informe seu nome."
+        elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+            error = "Informe um e-mail válido."
+        elif len(password) < 8:
+            error = "A senha deve ter pelo menos 8 caracteres."
+        else:
+            token = create_token()
+            connection = get_connection(app.config["DATABASE_PATH"])
+            try:
+                connection.execute(
+                    """INSERT INTO usuarios
+                       (email, nome, senha_hash, token_verificacao_hash, token_verificacao_expira_em)
+                       VALUES (?, ?, ?, ?, ?)""",
+                    (email, name, generate_password_hash(password), hash_token(token),
+                     (utc_now() + timedelta(minutes=app.config["EMAIL_TOKEN_TTL_MINUTES"])).isoformat()),
+                )
+                connection.commit()
+            except sqlite3.IntegrityError:
+                error = "Este e-mail já está cadastrado."
+            finally:
+                connection.close()
+            if error is None:
+                link = url_for("verify_email", token=token, _external=True)
+                send_account_email(email, "Confirme seu e-mail no Leaf Trail", f"Abra este link para confirmar sua conta: {link}")
+                return render_template("auth.html", mode="registered")
+    return render_template("auth.html", mode="register", error=error)
+
+
+@app.route("/verificar-email")
+def verify_email():
+    token = request.args.get("token", "")
+    connection = get_connection(app.config["DATABASE_PATH"])
+    try:
+        user = connection.execute(
+            "SELECT id, token_verificacao_expira_em FROM usuarios WHERE token_verificacao_hash = ?",
+            (hash_token(token),),
+        ).fetchone()
+        if user is None or datetime.fromisoformat(user["token_verificacao_expira_em"]) < utc_now():
+            return render_template("auth.html", mode="message", error="Link de verificação inválido ou expirado."), 400
+        connection.execute(
+            "UPDATE usuarios SET email_verificado_em = ?, token_verificacao_hash = NULL, token_verificacao_expira_em = NULL WHERE id = ?",
+            (utc_now().isoformat(), user["id"]),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    return render_template("auth.html", mode="verified")
+
+
+@app.route("/verificar-email/reenviar", methods=["POST"])
+def resend_verification():
+    user = current_user()
+    if user is None:
+        return redirect(url_for("login"))
+    token = create_token()
+    connection = get_connection(app.config["DATABASE_PATH"])
+    try:
+        connection.execute(
+            "UPDATE usuarios SET token_verificacao_hash = ?, token_verificacao_expira_em = ? WHERE id = ?",
+            (hash_token(token), (utc_now() + timedelta(minutes=app.config["EMAIL_TOKEN_TTL_MINUTES"])).isoformat(), user["id"]),
+        )
+        connection.commit()
+    finally:
+        connection.close()
+    link = url_for("verify_email", token=token, _external=True)
+    send_account_email(user["email"], "Confirme seu e-mail no Leaf Trail", f"Abra este link: {link}")
+    return render_template("auth.html", mode="message", message="Enviamos um novo link de confirmação.")
+
+
+@app.route("/verificar-email/pendente")
+def verify_email_notice():
+    return render_template("auth.html", mode="verify_notice")
+
+
+@app.route("/esqueci-senha", methods=["GET", "POST"])
+def forgot_password():
+    message = None
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        connection = get_connection(app.config["DATABASE_PATH"])
+        try:
+            user = connection.execute("SELECT id, email FROM usuarios WHERE email = ?", (email,)).fetchone()
+            if user:
+                token = create_token()
+                connection.execute(
+                    "UPDATE usuarios SET token_reset_hash = ?, token_reset_expira_em = ? WHERE id = ?",
+                    (hash_token(token), (utc_now() + timedelta(minutes=30)).isoformat(), user["id"]),
+                )
+                connection.commit()
+            else:
+                token = None
+        finally:
+            connection.close()
+        if token:
+            link = url_for("reset_password", token=token, _external=True)
+            send_account_email(email, "Redefina sua senha do Leaf Trail", f"Abra este link para redefinir sua senha: {link}")
+        message = "Se o e-mail estiver cadastrado, enviaremos instruções para redefinir a senha."
+    return render_template("auth.html", mode="forgot", message=message)
+
+
+@app.route("/redefinir-senha/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    error = None
+    connection = get_connection(app.config["DATABASE_PATH"])
+    try:
+        user = connection.execute("SELECT id, token_reset_expira_em FROM usuarios WHERE token_reset_hash = ?", (hash_token(token),)).fetchone()
+        if user is None or datetime.fromisoformat(user["token_reset_expira_em"]) < utc_now():
+            return render_template("auth.html", mode="message", error="Link inválido ou expirado."), 400
+        if request.method == "POST":
+            password = request.form.get("senha", "")
+            if len(password) < 8:
+                error = "A senha deve ter pelo menos 8 caracteres."
+            else:
+                connection.execute("UPDATE usuarios SET senha_hash = ?, token_reset_hash = NULL, token_reset_expira_em = NULL WHERE id = ?", (generate_password_hash(password), user["id"]))
+                connection.commit()
+                return render_template("auth.html", mode="reset_done")
+    finally:
+        connection.close()
+    return render_template("auth.html", mode="reset", token=token, error=error)
+
+
+@app.route("/sair", methods=["POST", "GET"])
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
 @app.template_filter("brl")
 def format_brl(value):
     whole, cents = f"{value:.2f}".split(".")
@@ -182,7 +412,7 @@ def format_expense_date(value):
     return f"{value.day:02d} {month_names[value.month - 1]} {value.year}"
 
 
-def fetch_all_expenses():
+def fetch_all_expenses(user_id):
     connection = None
     cursor = None
     try:
@@ -190,8 +420,9 @@ def fetch_all_expenses():
         cursor = connection.cursor()
         cursor.execute(
             """SELECT data, valor, categoria, descricao
-               FROM gastos
-               ORDER BY data DESC, id DESC"""
+               FROM gastos WHERE usuario_id = ?
+               ORDER BY data DESC, id DESC""",
+            (user_id,),
         )
         return cursor.fetchall()
     finally:
@@ -202,6 +433,7 @@ def fetch_all_expenses():
 
 
 @app.route("/api/dashboard")
+@login_required
 def dashboard_api():
     period = request.args.get("period", "daily")
     if period not in {"daily", "weekly", "monthly"}:
@@ -228,9 +460,9 @@ def dashboard_api():
         cursor = connection.cursor()
         cursor.execute(
             """SELECT id, descricao, categoria, data, valor
-               FROM gastos WHERE data >= ? AND data <= ?
+               FROM gastos WHERE usuario_id = ? AND data >= ? AND data <= ?
                ORDER BY data DESC, id DESC""",
-            (start_date.isoformat(), today.isoformat()),
+            (session["user_id"], start_date.isoformat(), today.isoformat()),
         )
         expenses = [expense_from_row(row) for row in cursor.fetchall()]
     except (sqlite3.Error, DatabaseConfigurationError):
@@ -248,9 +480,10 @@ def dashboard_api():
 
 
 @app.route("/gastos/exportar.csv")
+@login_required
 def export_expenses_csv():
     try:
-        expenses = fetch_all_expenses()
+        expenses = fetch_all_expenses(session["user_id"])
     except (sqlite3.Error, DatabaseConfigurationError):
         app.logger.exception("Não foi possível exportar os gastos.")
         return "Não foi possível gerar o arquivo CSV.", 503
@@ -445,9 +678,10 @@ def build_expenses_pdf(expenses):
 
 
 @app.route("/gastos/exportar.pdf")
+@login_required
 def export_expenses_pdf():
     try:
-        expenses = fetch_all_expenses()
+        expenses = fetch_all_expenses(session["user_id"])
     except (sqlite3.Error, DatabaseConfigurationError):
         app.logger.exception("Não foi possível exportar os gastos em PDF.")
         return "Não foi possível gerar o arquivo PDF.", 503
@@ -522,6 +756,7 @@ def render_expense_form(error=None, status=200, *, is_edit=False, expense_id=Non
 
 
 @app.route("/")
+@login_required
 def dashboard():
     connection = None
     cursor = None
@@ -533,13 +768,16 @@ def dashboard():
             """
             SELECT id, descricao, categoria, data, valor
             FROM gastos
+            WHERE usuario_id = ?
             ORDER BY data DESC, id DESC
             """
+            , (session["user_id"],)
         )
         expenses = [expense_from_row(row) for row in cursor.fetchall()]
 
         cursor.execute(
-            "SELECT COALESCE(SUM(valor), 0) AS total, COUNT(*) AS expense_count FROM gastos"
+            "SELECT COALESCE(SUM(valor), 0) AS total, COUNT(*) AS expense_count FROM gastos WHERE usuario_id = ?",
+            (session["user_id"],),
         )
         totals = dict(cursor.fetchone())
         total = totals["total"]
@@ -571,6 +809,7 @@ def dashboard():
 
 
 @app.route("/novo-gasto", methods=["GET", "POST"])
+@login_required
 def novo_gasto():
     if request.method == "GET":
         return render_template(
@@ -592,10 +831,10 @@ def novo_gasto():
         cursor = connection.cursor()
         cursor.execute(
             """
-            INSERT INTO gastos (data, valor, categoria, descricao)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO gastos (usuario_id, data, valor, categoria, descricao)
+            VALUES (?, ?, ?, ?, ?)
             """,
-            (expense_date.isoformat(), str(amount), category, description),
+            (session["user_id"], expense_date.isoformat(), str(amount), category, description),
         )
         connection.commit()
     except (sqlite3.Error, DatabaseConfigurationError):
@@ -616,6 +855,7 @@ def novo_gasto():
 
 
 @app.route("/gastos/<int:expense_id>/editar", methods=["GET", "POST"])
+@login_required
 def editar_gasto(expense_id):
     connection = None
     cursor = None
@@ -625,8 +865,8 @@ def editar_gasto(expense_id):
             connection = get_connection(app.config["DATABASE_PATH"])
             cursor = connection.cursor()
             cursor.execute(
-                "SELECT id, descricao, categoria, data, valor FROM gastos WHERE id = ?",
-                (expense_id,),
+                "SELECT id, descricao, categoria, data, valor FROM gastos WHERE id = ? AND usuario_id = ?",
+                (expense_id, session["user_id"]),
             )
             expense = cursor.fetchone()
         except (sqlite3.Error, DatabaseConfigurationError):
@@ -665,8 +905,8 @@ def editar_gasto(expense_id):
         connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
         cursor.execute(
-            "SELECT id FROM gastos WHERE id = ?",
-            (expense_id,),
+            "SELECT id FROM gastos WHERE id = ? AND usuario_id = ?",
+            (expense_id, session["user_id"]),
         )
         if cursor.fetchone() is None:
             abort(404)
@@ -700,6 +940,7 @@ def editar_gasto(expense_id):
 
 
 @app.route("/gastos/<int:expense_id>/excluir", methods=["POST"])
+@login_required
 def excluir_gasto(expense_id):
     connection = None
     cursor = None
@@ -707,7 +948,7 @@ def excluir_gasto(expense_id):
     try:
         connection = get_connection(app.config["DATABASE_PATH"])
         cursor = connection.cursor()
-        cursor.execute("DELETE FROM gastos WHERE id = ?", (expense_id,))
+        cursor.execute("DELETE FROM gastos WHERE id = ? AND usuario_id = ?", (expense_id, session["user_id"]))
 
         if cursor.rowcount == 0:
             abort(404)

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaf Trail | Conta</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <main class="auth-page">
+    <section class="card auth-card" aria-labelledby="auth-title">
+      <p class="tag"><span></span> Leaf Trail</p>
+      {% if mode == 'login' %}
+        <h1 id="auth-title">Entrar</h1>
+        <form method="post">
+          <label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email">
+          <label for="senha">Senha</label><input id="senha" name="senha" type="password" required autocomplete="current-password">
+          {% if error %}<p class="form-message-error">{{ error }}</p>{% endif %}
+          <button class="btn btn-save" type="submit">Entrar</button>
+        </form>
+        <p><a href="{{ url_for('forgot_password') }}">Esqueci minha senha</a> · <a href="{{ url_for('register') }}">Criar conta</a></p>
+      {% elif mode == 'register' %}
+        <h1 id="auth-title">Criar conta</h1>
+        <form method="post">
+          <label for="nome">Nome</label><input id="nome" name="nome" required autocomplete="name">
+          <label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email">
+          <label for="senha">Senha</label><input id="senha" name="senha" type="password" minlength="8" required autocomplete="new-password">
+          {% if error %}<p class="form-message-error">{{ error }}</p>{% endif %}
+          <button class="btn btn-save" type="submit">Cadastrar</button>
+        </form>
+        <p><a href="{{ url_for('login') }}">Já tenho uma conta</a></p>
+      {% elif mode == 'forgot' %}
+        <h1 id="auth-title">Recuperar senha</h1>
+        <form method="post"><label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email"><button class="btn btn-save" type="submit">Enviar instruções</button></form>
+        {% if message %}<p class="form-message-success" role="status">{{ message }}</p>{% endif %}
+      {% elif mode == 'reset' %}
+        <h1 id="auth-title">Nova senha</h1>
+        <form method="post"><label for="senha">Senha</label><input id="senha" name="senha" type="password" minlength="8" required autocomplete="new-password"><button class="btn btn-save" type="submit">Salvar senha</button></form>
+        {% if error %}<p class="form-message-error">{{ error }}</p>{% endif %}
+      {% elif mode == 'registered' %}
+        <h1 id="auth-title">Confira seu e-mail</h1><p>Enviamos um link para confirmar sua conta antes do primeiro acesso.</p>
+      {% elif mode == 'verify_notice' %}
+        <h1 id="auth-title">Confirme seu e-mail</h1><p>Use o link enviado para seu e-mail para liberar sua conta.</p><form method="post" action="{{ url_for('resend_verification') }}"><button class="btn btn-save" type="submit">Reenviar link</button></form>
+      {% elif mode == 'verified' %}
+        <h1 id="auth-title">E-mail confirmado</h1><p>Sua conta está pronta para uso.</p><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
+      {% elif mode == 'reset_done' %}
+        <h1 id="auth-title">Senha atualizada</h1><p>Agora você pode entrar com sua nova senha.</p><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
+      {% else %}
+        <p>{{ message or error }}</p><a class="btn btn-save" href="{{ url_for('login') }}">Voltar</a>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>
