@@ -277,6 +277,11 @@ select:focus-visible {
   color: var(--color-primary-light);
 }
 
+.theme-toggle:focus-visible {
+  outline: 2px solid var(--color-primary-light);
+  outline-offset: 2px;
+}
+
 .data-topo {
   color: var(--color-text-muted);
   font-size: 13px;
