@@ -132,6 +132,20 @@ def expense_period_payload(expenses, period, today, selected_week=0):
     }
 
 
+def csv_text_cell(value):
+    text = str(value or "")
+    if text.lstrip(" \t\r\n").startswith(("=", "+", "-", "@")):
+        return f"'{text}"
+    return text
+
+
+def format_csv_amount(value):
+    amount = Decimal(str(value))
+    whole, cents = f"{amount:.2f}".split(".")
+    localized_whole = f"{int(whole):,}".replace(",", ".")
+    return f"{localized_whole},{cents}"
+
+
 @app.template_filter("brl")
 def format_brl(value):
     whole, cents = f"{value:.2f}".split(".")
