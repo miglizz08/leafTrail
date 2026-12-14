@@ -1098,6 +1098,7 @@ select option {
 .impact-track { height: 6px; margin-top: 7px; overflow: hidden; border-radius: 99px; background: var(--color-surface-raised); }
 .impact-track span { display: block; height: 100%; border-radius: inherit; background: var(--category-color, var(--color-primary)); }
 .chart-tooltip { padding: 10px 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); box-shadow: var(--color-dashboard-shadow); }
+.apexcharts-legend-text { font-weight: 500 !important; }
 .apexcharts-tooltip { border: 1px solid var(--color-tooltip-border) !important; background: var(--color-tooltip-background) !important; backdrop-filter: blur(8px); color: var(--color-tooltip-text) !important; box-shadow: var(--color-card-shadow) !important; }
 .apexcharts-tooltip * { color: var(--color-tooltip-text) !important; }
 .apexcharts-tooltip-title { border-bottom: 1px solid var(--color-tooltip-divider) !important; background: var(--color-tooltip-title-background) !important; }
