@@ -47,6 +47,7 @@ app.config["SESSION_COOKIE_SECURE"] = (
     os.getenv("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
 )
 init_db(app.config["DATABASE_PATH"])
+app.logger.info("Usando banco SQLite em %s", app.config["DATABASE_PATH"])
 
 
 @app.before_request
