@@ -35,7 +35,7 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Na inicialização, o app cria a tabela `gastos` no arquivo SQLite. O caminho vem de `DATABASE_PATH`; localmente o padrão é `instance/leaf_trail.db`. O arquivo do banco não é versionado pelo Git.
+Na inicialização, o app cria as tabelas no arquivo SQLite. O caminho vem de `DATABASE_PATH`; localmente o padrão é `instance/leaf_trail.db`. O arquivo do banco não é versionado pelo Git.
 
 ## Publicação
 
@@ -57,7 +57,9 @@ python -m playwright install chromium
 
 ## Banco de dados
 
-[`database/schema.sql`](database/schema.sql) documenta a estrutura inicial. A aplicação também cria essa tabela automaticamente. Alterações futuras devem ser registradas como migrations em `database/migrations/`.
+[`database/schema.sql`](database/schema.sql) documenta a estrutura para bancos novos. A inicialização também inclui uma compatibilidade para bancos antigos que ainda não têm a coluna `usuario_id`. Arquivos em `database/migrations/` são aplicados manualmente; o Flask não executa esses arquivos automaticamente. Consulte [`database/migrations/README.md`](database/migrations/README.md) antes de alterar um banco existente.
+
+Em um banco antigo, gastos sem `usuario_id` não são associados automaticamente a uma conta. Eles ficam fora das consultas isoladas por usuário até que uma decisão explícita de propriedade seja feita.
 
 O app exige autenticação e confirmação de e-mail para acessar os gastos. Cada gasto pertence ao usuário que o criou. Os dados são validados no servidor: o valor deve ser positivo, a data válida, a categoria permitida e a descrição pode ter até 255 caracteres.
 
