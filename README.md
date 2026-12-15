@@ -59,7 +59,7 @@ python -m playwright install chromium
 
 [`database/schema.sql`](database/schema.sql) documenta a estrutura inicial. A aplicação também cria essa tabela automaticamente. Alterações futuras devem ser registradas como migrations em `database/migrations/`.
 
-O app valida no servidor que o valor seja positivo, que a data seja válida, que a categoria esteja na lista permitida e que a descrição tenha no máximo 255 caracteres. Autenticação e dados separados por usuário ainda não fazem parte do MVP.
+O app exige autenticação e confirmação de e-mail para acessar os gastos. Cada gasto pertence ao usuário que o criou. Os dados são validados no servidor: o valor deve ser positivo, a data válida, a categoria permitida e a descrição pode ter até 255 caracteres.
 
 ## Exportação
 

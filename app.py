@@ -98,6 +98,8 @@ def login_required(view):
             if request.path.startswith("/api/"):
                 return jsonify({"error": "Autenticação necessária."}), 401
             return redirect(url_for("login", next=request.path))
+        if user["email_verificado_em"] is None:
+            return redirect(url_for("verify_email_notice"))
         return view(*args, **kwargs)
 
     return wrapped
@@ -254,6 +256,8 @@ def login():
         else:
             session.clear()
             session["user_id"] = user["id"]
+            if user["email_verificado_em"] is None:
+                return redirect(url_for("verify_email_notice"))
             return redirect(request.args.get("next") or url_for("dashboard"))
     return render_template("auth.html", mode="login", error=error)
 
@@ -273,9 +277,16 @@ def register():
             error = "A senha deve ter pelo menos 8 caracteres."
         else:
             connection = get_connection(app.config["DATABASE_PATH"])
+            token = create_token()
+            token_expires_at = utc_now() + timedelta(minutes=app.config["EMAIL_TOKEN_TTL_MINUTES"])
             try:
-                connection.execute("INSERT INTO usuarios (email, nome, senha_hash) VALUES (?, ?, ?)",
-                                    (email, name, generate_password_hash(password)))
+                connection.execute(
+                    """INSERT INTO usuarios (
+                           email, nome, senha_hash, token_verificacao_hash,
+                           token_verificacao_expira_em
+                       ) VALUES (?, ?, ?, ?, ?)""",
+                    (email, name, generate_password_hash(password), hash_token(token), token_expires_at.isoformat()),
+                )
                 user_id = connection.execute("SELECT id FROM usuarios WHERE email = ?", (email,)).fetchone()["id"]
                 connection.commit()
             except sqlite3.IntegrityError:
@@ -285,7 +296,13 @@ def register():
             if error is None:
                 session.clear()
                 session["user_id"] = user_id
-                return redirect(url_for("dashboard"))
+                verification_link = url_for("verify_email", token=token, _external=True)
+                send_account_email(
+                    email,
+                    "Confirme seu e-mail no Leaf Trail",
+                    f"Abra este link para confirmar sua conta: {verification_link}",
+                )
+                return redirect(url_for("verify_email_notice"))
     return render_template("auth.html", mode="register", error=error)
 
 
@@ -315,6 +332,8 @@ def resend_verification():
     user = current_user()
     if user is None:
         return redirect(url_for("login"))
+    if user["email_verificado_em"] is not None:
+        return redirect(url_for("dashboard"))
     token = create_token()
     connection = get_connection(app.config["DATABASE_PATH"])
     try:
@@ -327,11 +346,20 @@ def resend_verification():
         connection.close()
     link = url_for("verify_email", token=token, _external=True)
     send_account_email(user["email"], "Confirme seu e-mail no Leaf Trail", f"Abra este link: {link}")
-    return render_template("auth.html", mode="message", message="Enviamos um novo link de confirmação.")
+    return render_template(
+        "auth.html",
+        mode="verify_notice",
+        message="Enviamos um novo link de confirmação.",
+    )
 
 
 @app.route("/verificar-email/pendente")
 def verify_email_notice():
+    user = current_user()
+    if user is None:
+        return redirect(url_for("login"))
+    if user["email_verificado_em"] is not None:
+        return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="verify_notice")
 
 
