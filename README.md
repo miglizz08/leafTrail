@@ -6,7 +6,7 @@ O app exige conta autenticada para acessar a dashboard. O cadastro libera acesso
 
 Configure `SECRET_KEY` fixo em produção. Com `APP_ENV=production`, a aplicação não inicia se essa chave estiver ausente. A configuração do Render declara esse ambiente e gera a chave. Para enviar e-mails de recuperação de senha, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` e `SMTP_STARTTLS=1`. Sem SMTP, o link de recuperação é registrado no log da aplicação para desenvolvimento.
 
-Aplicação web para registrar e acompanhar gastos pessoais. O projeto usa Flask e SQLite, com interface responsiva para celular e computador.
+Aplicação web para registrar e acompanhar gastos pessoais. O projeto usa Flask, SQLite local e TiDB Cloud em producao, com interface responsiva para celular e computador.
 
 ## Funcionalidades
 
@@ -39,7 +39,11 @@ Na inicialização, o app cria as tabelas no arquivo SQLite. O caminho vem de `D
 
 ## Publicação
 
-A configuração de deploy fica em [`render.yaml`](render.yaml), com disco persistente montado em `/var/data` e `DATABASE_PATH=/var/data/leaf_trail.db`. Em produção, a aplicação confere se o disco está montado antes de abrir o banco e registra o caminho usado. Se o volume estiver ausente, ela para com erro em vez de criar outro banco vazio. Discos persistentes do Render exigem serviço pago; serviços gratuitos não preservam arquivos locais após reinicialização ou deploy.
+O Render Web Service continua no plano gratuito e usa TiDB Cloud como banco remoto. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` nas variáveis de ambiente do serviço. O banco local SQLite é usado quando `DB_HOST` não está definido.
+
+Antes de conectar o app ao banco TiDB existente, faça backup e aplique uma vez a migration [`database/migrations/tidb/001_add_users.sql`](database/migrations/tidb/001_add_users.sql). Ela cria a tabela de usuários e adiciona `usuario_id` sem apagar os gastos legados. O schema em [`database/schema.sql`](database/schema.sql) é exclusivo do SQLite e não deve ser executado no TiDB.
+
+A configuração do Render acompanha a branch `layout-novo-gasto`. As credenciais TiDB não devem ser salvas no Git; configure-as diretamente no painel do Render.
 
 ## Testes
 
