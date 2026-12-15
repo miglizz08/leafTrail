@@ -476,49 +476,49 @@ textarea,
 }
 
 .form-message {
-  padding: 12px 14px;
-  margin: 20px 32px 0;
-  border-radius: 8px;
+  padding: var(--space-2) var(--space-2);
+  margin: var(--space-3) var(--space-4) 0;
+  border-radius: var(--radius-base);
   font-size: 14px;
 }
 
 .form-message-error {
-  border: 1px solid rgba(244, 63, 94, 0.35);
-  background: rgba(244, 63, 94, 0.12);
-  color: var(--color-error-text);
+  border: 1px solid var(--border-danger);
+  background: var(--bg-danger-subtle);
+  color: var(--danger-text);
 }
 
 .form-message-success {
-  border: 1px solid var(--color-success-border);
-  background: var(--color-success-background);
-  color: var(--color-success-text);
+  border: 1px solid var(--border-success);
+  background: var(--bg-success);
+  color: var(--success-text);
 }
 
 .dashboard-toast {
-  padding: 12px 16px;
-  margin: 20px 24px 0;
-  border: 1px solid var(--color-success-border);
-  border-radius: 8px;
-  background: var(--color-success-background);
-  color: var(--color-success-text);
+  padding: var(--space-2) var(--space-2);
+  margin: var(--space-3) var(--space-3) 0;
+  border: 1px solid var(--border-success);
+  border-radius: var(--radius-base);
+  background: var(--bg-success);
+  color: var(--success-text);
   font-size: 14px;
 }
 
 .form-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-1);
 }
 
 .form-group label {
-  color: var(--color-text-muted);
+  color: var(--text-secondary);
   font-size: 13px;
   font-weight: 500;
 }
 
 .field-error {
   min-height: 0;
-  color: var(--color-error-text);
+  color: var(--danger-text);
   font-size: 12px;
 }
 
@@ -527,28 +527,26 @@ textarea,
 }
 
 .form-group [aria-invalid="true"] {
-  border-color: var(--color-danger);
+  border-color: var(--danger-primary);
 }
 
 input[type="text"],
 input[type="date"],
 select {
   width: 100%;
-  padding: 14px 16px;
-  border: 1px solid var(--color-border);
-  border-radius: 8px;
-  outline: none;
-  background: var(--color-input-background);
-  color: var(--color-text);
+  padding: var(--space-2) var(--space-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-base);
+  background: var(--bg-input);
+  color: var(--text-primary);
   font-size: 14px;
-  transition: border-color 160ms ease, box-shadow 160ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 input[type="text"]:focus,
 input[type="date"]:focus,
 select:focus {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgba(108, 78, 247, 0.16);
+  border-color: var(--accent-primary);
 }
 
 input[type="date"] {
@@ -556,13 +554,13 @@ input[type="date"] {
 }
 
 input::placeholder {
-  color: var(--color-text-muted);
+  color: var(--text-secondary);
 }
 
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 24px;
+  gap: var(--space-3);
 }
 
 .input-wrapper {
@@ -570,7 +568,7 @@ input::placeholder {
 }
 
 .input-currency input {
-  padding-left: 44px;
+  padding-left: var(--space-6);
 }
 
 .input-currency .prefix {
@@ -578,7 +576,7 @@ input::placeholder {
   top: 50%;
   left: 16px;
   transform: translateY(-50%);
-  color: var(--color-text-muted);
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
