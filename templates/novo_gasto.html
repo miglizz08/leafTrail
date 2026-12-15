@@ -69,6 +69,7 @@
         
         <div class="card expense-form-card">
           <form id="form-gasto" action="{{ url_for('editar_gasto', expense_id=expense_id) if is_edit else url_for('novo_gasto') }}" method="POST" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             
             <div class="card-header">
               <div class="card-icon">
