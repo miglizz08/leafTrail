@@ -31,6 +31,13 @@ def test_user_can_create_edit_and_delete_expense(live_app):
         browser = playwright.chromium.launch()
         page = browser.new_page()
         try:
+            page.goto(f"{live_app}/cadastro")
+            page.locator("#nome").fill("Usuario de teste")
+            page.locator("#email").fill("teste@example.com")
+            page.locator("#senha").fill("senha-segura-123")
+            page.get_by_role("button", name="Criar conta").click()
+            expect(page.get_by_role("heading", name="Dashboard")).to_be_visible()
+
             page.goto(f"{live_app}/novo-gasto")
             page.locator("#descricao").fill("Almoço de teste")
             page.locator("#valor").fill("35,50")
@@ -57,6 +64,6 @@ def test_user_can_create_edit_and_delete_expense(live_app):
             expect(delete_dialog).to_be_visible()
             delete_dialog.get_by_role("button", name="Excluir").click()
             expect(page.get_by_role("cell", name="Nenhum gasto neste período.")).to_be_visible()
-            expect(page.locator("[data-summary-total]")).to_have_text("R$ 0,00")
+            expect(page.locator('[data-kpi-total="daily"]')).to_have_text("R$ 0,00")
         finally:
             browser.close()
