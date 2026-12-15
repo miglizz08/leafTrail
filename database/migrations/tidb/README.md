@@ -18,7 +18,7 @@ Depois de aplicar as duas migrations, copie `.env.tidb.example` para `.env.tidb`
 Na raiz do projeto, execute:
 
 ```powershell
-venv\Scripts\python.exe database\migrations\tidb\import_local_sqlite.py
+venv\Scripts\python.exe -m database.migrations.tidb.import_local_sqlite
 ```
 
 O script importa a única conta e seus gastos da cópia `instance/leaf_trail.db`. Ele registra cada linha importada para que uma repetição não duplique esses gastos. Por padrão, os três gastos antigos do TiDB continuam sem usuário. Só depois de confirmar que são da mesma conta, repita com `--attach-unassigned` para associá-los.
