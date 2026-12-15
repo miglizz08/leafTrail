@@ -45,14 +45,6 @@
         <div class="auth-heading"><h1 id="auth-title">Nova senha</h1><p>Escolha uma senha com pelo menos 8 caracteres.</p></div>
         <form method="post" class="auth-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label for="senha">Senha</label><div class="auth-password-field"><input id="senha" name="senha" type="password" placeholder="••••••••" minlength="8" required autocomplete="new-password"><button class="auth-password-toggle" type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" aria-controls="senha"><svg class="auth-eye-show" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12s3.4-6 9.5-6 9.5 6 9.5 6-3.4 6-9.5 6-9.5-6-9.5-6Z" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12" r="2.7" stroke="currentColor" stroke-width="1.7"/></svg><svg class="auth-eye-hide" viewBox="0 0 24 24" fill="none" aria-hidden="true" hidden><path d="m3 3 18 18M10.6 6.2A10.8 10.8 0 0 1 12 6c6.1 0 9.5 6 9.5 6a16 16 0 0 1-3.2 3.8M6.2 6.3C3.8 8 2.5 12 2.5 12s3.4 6 9.5 6 9.5-6 9.5-6-3.4-6-9.5-6c-1.2 0-2.3.3-3.3.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></button></div><button class="btn btn-save" type="submit">Salvar senha</button></form>
         {% if error %}<p class="form-message-error" role="alert">{{ error }}</p>{% endif %}
-      {% elif mode == 'registered' %}
-        <div class="auth-heading"><h1 id="auth-title">Confira seu e-mail</h1><p>Enviamos um link para confirmar sua conta antes do primeiro acesso.</p></div>
-      {% elif mode == 'verify_notice' %}
-        <div class="auth-heading"><h1 id="auth-title">Confirme seu e-mail</h1><p>Use o link enviado para seu e-mail para liberar sua conta.</p></div>
-        {% if message %}<p class="form-message-success" role="status">{{ message }}</p>{% endif %}
-        <form method="post" action="{{ url_for('resend_verification') }}" class="auth-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-save" type="submit">Reenviar link</button></form>
-      {% elif mode == 'verified' %}
-        <div class="auth-heading"><h1 id="auth-title">E-mail confirmado</h1><p>Sua conta está pronta para uso.</p></div><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
       {% elif mode == 'reset_done' %}
         <div class="auth-heading"><h1 id="auth-title">Senha atualizada</h1><p>Agora você pode entrar com sua nova senha.</p></div><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
       {% else %}

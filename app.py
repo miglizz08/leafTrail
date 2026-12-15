@@ -46,7 +46,6 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = (
     os.getenv("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
 )
-app.config["EMAIL_TOKEN_TTL_MINUTES"] = int(os.getenv("EMAIL_TOKEN_TTL_MINUTES", "30"))
 init_db(app.config["DATABASE_PATH"])
 
 
@@ -125,7 +124,7 @@ def current_user():
     connection = get_connection(app.config["DATABASE_PATH"])
     try:
         return connection.execute(
-            "SELECT id, email, nome, email_verificado_em FROM usuarios WHERE id = ?", (user_id,)
+            "SELECT id, email, nome FROM usuarios WHERE id = ?", (user_id,)
         ).fetchone()
     finally:
         connection.close()
@@ -139,8 +138,6 @@ def login_required(view):
             if request.path.startswith("/api/"):
                 return jsonify({"error": "Autenticação necessária."}), 401
             return redirect(url_for("login", next=request.path))
-        if user["email_verificado_em"] is None:
-            return redirect(url_for("verify_email_notice"))
         return view(*args, **kwargs)
 
     return wrapped
@@ -297,8 +294,6 @@ def login():
         else:
             session.clear()
             session["user_id"] = user["id"]
-            if user["email_verificado_em"] is None:
-                return redirect(url_for("verify_email_notice"))
             next_target = request.args.get("next", "")
             if is_safe_redirect_target(next_target):
                 return redirect(next_target)
@@ -321,15 +316,10 @@ def register():
             error = "A senha deve ter pelo menos 8 caracteres."
         else:
             connection = get_connection(app.config["DATABASE_PATH"])
-            token = create_token()
-            token_expires_at = utc_now() + timedelta(minutes=app.config["EMAIL_TOKEN_TTL_MINUTES"])
             try:
                 connection.execute(
-                    """INSERT INTO usuarios (
-                           email, nome, senha_hash, token_verificacao_hash,
-                           token_verificacao_expira_em
-                       ) VALUES (?, ?, ?, ?, ?)""",
-                    (email, name, generate_password_hash(password), hash_token(token), token_expires_at.isoformat()),
+                    "INSERT INTO usuarios (email, nome, senha_hash) VALUES (?, ?, ?)",
+                    (email, name, generate_password_hash(password)),
                 )
                 user_id = connection.execute("SELECT id FROM usuarios WHERE email = ?", (email,)).fetchone()["id"]
                 connection.commit()
@@ -340,71 +330,8 @@ def register():
             if error is None:
                 session.clear()
                 session["user_id"] = user_id
-                verification_link = url_for("verify_email", token=token, _external=True)
-                send_account_email(
-                    email,
-                    "Confirme seu e-mail no Leaf Trail",
-                    f"Abra este link para confirmar sua conta: {verification_link}",
-                )
-                return redirect(url_for("verify_email_notice"))
+                return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="register", error=error)
-
-
-@app.route("/verificar-email")
-def verify_email():
-    token = request.args.get("token", "")
-    connection = get_connection(app.config["DATABASE_PATH"])
-    try:
-        user = connection.execute(
-            "SELECT id, token_verificacao_expira_em FROM usuarios WHERE token_verificacao_hash = ?",
-            (hash_token(token),),
-        ).fetchone()
-        if user is None or datetime.fromisoformat(user["token_verificacao_expira_em"]) < utc_now():
-            return render_template("auth.html", mode="message", error="Link de verificação inválido ou expirado."), 400
-        connection.execute(
-            "UPDATE usuarios SET email_verificado_em = ?, token_verificacao_hash = NULL, token_verificacao_expira_em = NULL WHERE id = ?",
-            (utc_now().isoformat(), user["id"]),
-        )
-        connection.commit()
-    finally:
-        connection.close()
-    return render_template("auth.html", mode="verified")
-
-
-@app.route("/verificar-email/reenviar", methods=["POST"])
-def resend_verification():
-    user = current_user()
-    if user is None:
-        return redirect(url_for("login"))
-    if user["email_verificado_em"] is not None:
-        return redirect(url_for("dashboard"))
-    token = create_token()
-    connection = get_connection(app.config["DATABASE_PATH"])
-    try:
-        connection.execute(
-            "UPDATE usuarios SET token_verificacao_hash = ?, token_verificacao_expira_em = ? WHERE id = ?",
-            (hash_token(token), (utc_now() + timedelta(minutes=app.config["EMAIL_TOKEN_TTL_MINUTES"])).isoformat(), user["id"]),
-        )
-        connection.commit()
-    finally:
-        connection.close()
-    link = url_for("verify_email", token=token, _external=True)
-    send_account_email(user["email"], "Confirme seu e-mail no Leaf Trail", f"Abra este link: {link}")
-    return render_template(
-        "auth.html",
-        mode="verify_notice",
-        message="Enviamos um novo link de confirmação.",
-    )
-
-
-@app.route("/verificar-email/pendente")
-def verify_email_notice():
-    user = current_user()
-    if user is None:
-        return redirect(url_for("login"))
-    if user["email_verificado_em"] is not None:
-        return redirect(url_for("dashboard"))
-    return render_template("auth.html", mode="verify_notice")
 
 
 @app.route("/esqueci-senha", methods=["GET", "POST"])

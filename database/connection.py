@@ -56,7 +56,7 @@ def init_db(database_path=None):
             actual_columns = {
                 row["name"] for row in connection.execute("PRAGMA table_info(gastos)")
             }
-            required_user_columns = {"id", "email", "senha_hash", "email_verificado_em"}
+            required_user_columns = {"id", "email", "senha_hash"}
             actual_user_columns = {
                 row["name"] for row in connection.execute("PRAGMA table_info(usuarios)")
             }

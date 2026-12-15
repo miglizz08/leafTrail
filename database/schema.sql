@@ -3,9 +3,6 @@ CREATE TABLE IF NOT EXISTS usuarios (
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   nome TEXT NOT NULL,
   senha_hash TEXT NOT NULL,
-  email_verificado_em TEXT,
-  token_verificacao_hash TEXT,
-  token_verificacao_expira_em TEXT,
   token_reset_hash TEXT,
   token_reset_expira_em TEXT,
   criado_em TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
