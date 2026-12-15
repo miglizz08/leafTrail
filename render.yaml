@@ -3,7 +3,7 @@ services:
     name: leaftrail
     runtime: python
     plan: starter
-    branch: layout-novo-gasto
+    branch: main
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
     disk:
@@ -11,7 +11,15 @@ services:
       mountPath: /var/data
       sizeGB: 1
     envVars:
+      - key: APP_ENV
+        value: production
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_PATH
         value: /var/data/leaf_trail.db
+      - key: PERSISTENT_DATA_DIR
+        value: /var/data
+      - key: REQUIRE_PERSISTENT_DATABASE
+        value: "true"
+      - key: SESSION_COOKIE_SECURE
+        value: "true"

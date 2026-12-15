@@ -67,7 +67,10 @@
           <a href="{{ url_for('novo_gasto') }}" class="dashboard-add" aria-label="Novo gasto" title="Novo gasto">
             <i class="fa-solid fa-plus" aria-hidden="true"></i>
           </a>
-          <a href="{{ url_for('logout') }}" class="dashboard-export" aria-label="Sair da conta">Sair</a>
+          <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="dashboard-export logout-button" aria-label="Sair da conta">Sair</button>
+          </form>
         </div>
       </header>
 
@@ -118,7 +121,7 @@
           <div class="table-wrapper">
             <table class="tabela-gastos">
               <thead>
-                <tr data-table-head-row><th class="column-date">Data</th><th class="column-description">Descrição</th><th class="column-category">Categoria</th><th>Valor</th><th style="text-align: right;">Ações</th></tr>
+                <tr data-table-head-row><th class="column-date">Data</th><th class="column-description">Descrição</th><th class="column-category">Categoria</th><th class="column-value">Valor</th><th style="text-align: right;">Ações</th></tr>
               </thead>
               <tbody>
                 {% if db_error %}
@@ -143,6 +146,7 @@
                     <a class="action-btn" href="{{ url_for('editar_gasto', expense_id=expense.id) }}" aria-label="Editar gasto"><i
                         class="fa-solid fa-pen"></i></a>
                     <form class="inline-action-form" action="{{ url_for('excluir_gasto', expense_id=expense.id) }}" method="post" data-delete-form data-expense-name="{{ expense.descricao or 'este gasto' }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <button class="action-btn btn-delete" type="button" aria-label="Excluir gasto" data-delete-trigger><i
                           class="fa-solid fa-trash" aria-hidden="true"></i></button>
                     </form>

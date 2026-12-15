@@ -2,9 +2,9 @@
 
 ## Conta e isolamento de dados
 
-O app exige conta autenticada para acessar a dashboard. Cada gasto pertence ao usuário que o criou. O cadastro envia um link de confirmação de e-mail; a recuperação de senha usa links de uso único com expiração.
+O app exige conta autenticada para acessar a dashboard. O cadastro libera acesso imediato com e-mail e senha, sem confirmação por link. Cada gasto pertence ao usuário que o criou. A recuperação de senha usa um link de uso único com expiração.
 
-Configure `SECRET_KEY` fixo em produção. Para envio real de e-mails, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` e `SMTP_STARTTLS=1`. Sem SMTP, os links são registrados no log da aplicação para desenvolvimento.
+Configure `SECRET_KEY` fixo em produção. Com `APP_ENV=production`, a aplicação não inicia se essa chave estiver ausente. A configuração do Render declara esse ambiente e gera a chave. Para enviar e-mails de recuperação de senha, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` e `SMTP_STARTTLS=1`. Sem SMTP, o link de recuperação é registrado no log da aplicação para desenvolvimento.
 
 Aplicação web para registrar e acompanhar gastos pessoais. O projeto usa Flask e SQLite, com interface responsiva para celular e computador.
 
@@ -35,11 +35,11 @@ python -m pip install -r requirements.txt
 python app.py
 ```
 
-Na inicialização, o app cria a tabela `gastos` no arquivo SQLite. O caminho vem de `DATABASE_PATH`; localmente o padrão é `instance/leaf_trail.db`. O arquivo do banco não é versionado pelo Git.
+Na inicialização, o app cria as tabelas no arquivo SQLite. O caminho vem de `DATABASE_PATH`; localmente o padrão é `instance/leaf_trail.db`. O arquivo do banco não é versionado pelo Git.
 
 ## Publicação
 
-A configuração de deploy fica em [`render.yaml`](render.yaml), com disco persistente montado em `/var/data` e `DATABASE_PATH=/var/data/leaf_trail.db`. Discos persistentes do Render exigem serviço pago; serviços gratuitos não preservam arquivos locais após reinicialização ou deploy.
+A configuração de deploy fica em [`render.yaml`](render.yaml), com disco persistente montado em `/var/data` e `DATABASE_PATH=/var/data/leaf_trail.db`. Em produção, a aplicação confere se o disco está montado antes de abrir o banco e registra o caminho usado. Se o volume estiver ausente, ela para com erro em vez de criar outro banco vazio. Discos persistentes do Render exigem serviço pago; serviços gratuitos não preservam arquivos locais após reinicialização ou deploy.
 
 ## Testes
 
@@ -57,9 +57,11 @@ python -m playwright install chromium
 
 ## Banco de dados
 
-[`database/schema.sql`](database/schema.sql) documenta a estrutura inicial. A aplicação também cria essa tabela automaticamente. Alterações futuras devem ser registradas como migrations em `database/migrations/`.
+[`database/schema.sql`](database/schema.sql) documenta a estrutura para bancos novos. A inicialização também inclui uma compatibilidade para bancos antigos que ainda não têm a coluna `usuario_id`. Arquivos em `database/migrations/` são aplicados manualmente; o Flask não executa esses arquivos automaticamente. Consulte [`database/migrations/README.md`](database/migrations/README.md) antes de alterar um banco existente.
 
-O app valida no servidor que o valor seja positivo, que a data seja válida, que a categoria esteja na lista permitida e que a descrição tenha no máximo 255 caracteres. Autenticação e dados separados por usuário ainda não fazem parte do MVP.
+Em um banco antigo, gastos sem `usuario_id` não são associados automaticamente a uma conta. Eles ficam fora das consultas isoladas por usuário até que uma decisão explícita de propriedade seja feita.
+
+O app exige autenticação para acessar os gastos. Cada gasto pertence ao usuário que o criou. Os dados são validados no servidor: o valor deve ser positivo, a data válida, a categoria permitida e a descrição pode ter até 255 caracteres.
 
 ## Exportação
 

@@ -1,10 +1,12 @@
 import csv
 import hashlib
+import hmac
 import os
 import re
 import secrets
 import smtplib
 import sqlite3
+from urllib.parse import urlsplit
 from datetime import timezone
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -35,9 +37,33 @@ from database.connection import DatabaseConfigurationError, get_connection, get_
 
 app = Flask(__name__)
 app.config["DATABASE_PATH"] = get_database_path()
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", secrets.token_hex(32))
-app.config["EMAIL_TOKEN_TTL_MINUTES"] = int(os.getenv("EMAIL_TOKEN_TTL_MINUTES", "30"))
+secret_key = os.getenv("SECRET_KEY")
+if not secret_key and os.getenv("APP_ENV", "development").lower() == "production":
+    raise RuntimeError("SECRET_KEY deve ser configurada em produção.")
+app.config["SECRET_KEY"] = secret_key or secrets.token_hex(32)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = (
+    os.getenv("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
+)
 init_db(app.config["DATABASE_PATH"])
+app.logger.info("Usando banco SQLite em %s", app.config["DATABASE_PATH"])
+
+
+@app.before_request
+def protect_post_requests():
+    if request.method == "POST":
+        submitted_token = request.form.get("csrf_token", "")
+        expected_token = session.get("csrf_token", "")
+        if not expected_token or not hmac.compare_digest(submitted_token, expected_token):
+            abort(400, description="Token CSRF ausente ou inválido.")
+    else:
+        session.setdefault("csrf_token", secrets.token_urlsafe(32))
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": lambda: session.get("csrf_token", "")}
 
 CATEGORIES = {
     "alimentacao",
@@ -77,6 +103,21 @@ def create_token():
     return secrets.token_urlsafe(32)
 
 
+def is_safe_redirect_target(target):
+    if not target or "\\" in target:
+        return False
+    try:
+        parsed = urlsplit(target)
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == ""
+        and parsed.netloc == ""
+        and target.startswith("/")
+        and not target.startswith("//")
+    )
+
+
 def current_user():
     user_id = session.get("user_id")
     if not user_id:
@@ -84,7 +125,7 @@ def current_user():
     connection = get_connection(app.config["DATABASE_PATH"])
     try:
         return connection.execute(
-            "SELECT id, email, nome, email_verificado_em FROM usuarios WHERE id = ?", (user_id,)
+            "SELECT id, email, nome FROM usuarios WHERE id = ?", (user_id,)
         ).fetchone()
     finally:
         connection.close()
@@ -254,7 +295,10 @@ def login():
         else:
             session.clear()
             session["user_id"] = user["id"]
-            return redirect(request.args.get("next") or url_for("dashboard"))
+            next_target = request.args.get("next", "")
+            if is_safe_redirect_target(next_target):
+                return redirect(next_target)
+            return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="login", error=error)
 
 
@@ -274,8 +318,10 @@ def register():
         else:
             connection = get_connection(app.config["DATABASE_PATH"])
             try:
-                connection.execute("INSERT INTO usuarios (email, nome, senha_hash) VALUES (?, ?, ?)",
-                                    (email, name, generate_password_hash(password)))
+                connection.execute(
+                    "INSERT INTO usuarios (email, nome, senha_hash) VALUES (?, ?, ?)",
+                    (email, name, generate_password_hash(password)),
+                )
                 user_id = connection.execute("SELECT id FROM usuarios WHERE email = ?", (email,)).fetchone()["id"]
                 connection.commit()
             except sqlite3.IntegrityError:
@@ -287,52 +333,6 @@ def register():
                 session["user_id"] = user_id
                 return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="register", error=error)
-
-
-@app.route("/verificar-email")
-def verify_email():
-    token = request.args.get("token", "")
-    connection = get_connection(app.config["DATABASE_PATH"])
-    try:
-        user = connection.execute(
-            "SELECT id, token_verificacao_expira_em FROM usuarios WHERE token_verificacao_hash = ?",
-            (hash_token(token),),
-        ).fetchone()
-        if user is None or datetime.fromisoformat(user["token_verificacao_expira_em"]) < utc_now():
-            return render_template("auth.html", mode="message", error="Link de verificação inválido ou expirado."), 400
-        connection.execute(
-            "UPDATE usuarios SET email_verificado_em = ?, token_verificacao_hash = NULL, token_verificacao_expira_em = NULL WHERE id = ?",
-            (utc_now().isoformat(), user["id"]),
-        )
-        connection.commit()
-    finally:
-        connection.close()
-    return render_template("auth.html", mode="verified")
-
-
-@app.route("/verificar-email/reenviar", methods=["POST"])
-def resend_verification():
-    user = current_user()
-    if user is None:
-        return redirect(url_for("login"))
-    token = create_token()
-    connection = get_connection(app.config["DATABASE_PATH"])
-    try:
-        connection.execute(
-            "UPDATE usuarios SET token_verificacao_hash = ?, token_verificacao_expira_em = ? WHERE id = ?",
-            (hash_token(token), (utc_now() + timedelta(minutes=app.config["EMAIL_TOKEN_TTL_MINUTES"])).isoformat(), user["id"]),
-        )
-        connection.commit()
-    finally:
-        connection.close()
-    link = url_for("verify_email", token=token, _external=True)
-    send_account_email(user["email"], "Confirme seu e-mail no Leaf Trail", f"Abra este link: {link}")
-    return render_template("auth.html", mode="message", message="Enviamos um novo link de confirmação.")
-
-
-@app.route("/verificar-email/pendente")
-def verify_email_notice():
-    return render_template("auth.html", mode="verify_notice")
 
 
 @app.route("/esqueci-senha", methods=["GET", "POST"])
@@ -382,7 +382,7 @@ def reset_password(token):
     return render_template("auth.html", mode="reset", token=token, error=error)
 
 
-@app.route("/sair", methods=["POST", "GET"])
+@app.route("/sair", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("login"))
