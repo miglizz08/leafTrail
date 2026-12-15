@@ -30,9 +30,29 @@ def get_connection(database_path=None):
         raise DatabaseConfigurationError("Não foi possível abrir o banco SQLite.") from error
 
 
+def validate_database_storage(database_path):
+    require_persistent_storage = os.getenv("REQUIRE_PERSISTENT_DATABASE", "").lower() in {
+        "1", "true", "yes"
+    }
+    if not require_persistent_storage:
+        return
+
+    mount_path = Path(os.getenv("PERSISTENT_DATA_DIR", "/var/data")).expanduser().resolve()
+    database_path = Path(database_path).expanduser().resolve()
+    if database_path == mount_path or mount_path not in database_path.parents:
+        raise DatabaseConfigurationError(
+            f"DATABASE_PATH precisa ficar dentro do disco persistente {mount_path}."
+        )
+    if not mount_path.is_mount():
+        raise DatabaseConfigurationError(
+            f"O disco persistente {mount_path} não está montado; o app não vai criar um banco temporário."
+        )
+
+
 def init_db(database_path=None):
     """Create and validate the SQLite schema during application startup."""
     path = Path(database_path or get_database_path()).expanduser().resolve()
+    validate_database_storage(path)
     try:
         os.makedirs(path.parent, exist_ok=True)
         schema_path = Path(__file__).with_name("schema.sql")
