@@ -4,7 +4,7 @@
 
 O app exige conta autenticada para acessar a dashboard. Cada gasto pertence ao usuário que o criou. O cadastro envia um link de confirmação de e-mail; a recuperação de senha usa links de uso único com expiração.
 
-Configure `SECRET_KEY` fixo em produção. Para envio real de e-mails, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` e `SMTP_STARTTLS=1`. Sem SMTP, os links são registrados no log da aplicação para desenvolvimento.
+Configure `SECRET_KEY` fixo em produção. Com `APP_ENV=production`, a aplicação não inicia se essa chave estiver ausente. A configuração do Render declara esse ambiente e gera a chave. Para envio real de e-mails, configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` e `SMTP_STARTTLS=1`. Sem SMTP, os links são registrados no log da aplicação para desenvolvimento.
 
 Aplicação web para registrar e acompanhar gastos pessoais. O projeto usa Flask e SQLite, com interface responsiva para celular e computador.
 
