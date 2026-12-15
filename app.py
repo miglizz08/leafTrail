@@ -332,6 +332,8 @@ def resend_verification():
     user = current_user()
     if user is None:
         return redirect(url_for("login"))
+    if user["email_verificado_em"] is not None:
+        return redirect(url_for("dashboard"))
     token = create_token()
     connection = get_connection(app.config["DATABASE_PATH"])
     try:
@@ -344,11 +346,20 @@ def resend_verification():
         connection.close()
     link = url_for("verify_email", token=token, _external=True)
     send_account_email(user["email"], "Confirme seu e-mail no Leaf Trail", f"Abra este link: {link}")
-    return render_template("auth.html", mode="message", message="Enviamos um novo link de confirmação.")
+    return render_template(
+        "auth.html",
+        mode="verify_notice",
+        message="Enviamos um novo link de confirmação.",
+    )
 
 
 @app.route("/verificar-email/pendente")
 def verify_email_notice():
+    user = current_user()
+    if user is None:
+        return redirect(url_for("login"))
+    if user["email_verificado_em"] is not None:
+        return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="verify_notice")
 
 

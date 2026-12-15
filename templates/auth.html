@@ -46,7 +46,9 @@
       {% elif mode == 'registered' %}
         <div class="auth-heading"><h1 id="auth-title">Confira seu e-mail</h1><p>Enviamos um link para confirmar sua conta antes do primeiro acesso.</p></div>
       {% elif mode == 'verify_notice' %}
-        <div class="auth-heading"><h1 id="auth-title">Confirme seu e-mail</h1><p>Use o link enviado para seu e-mail para liberar sua conta.</p></div><form method="post" action="{{ url_for('resend_verification') }}" class="auth-form"><button class="btn btn-save" type="submit">Reenviar link</button></form>
+        <div class="auth-heading"><h1 id="auth-title">Confirme seu e-mail</h1><p>Use o link enviado para seu e-mail para liberar sua conta.</p></div>
+        {% if message %}<p class="form-message-success" role="status">{{ message }}</p>{% endif %}
+        <form method="post" action="{{ url_for('resend_verification') }}" class="auth-form"><button class="btn btn-save" type="submit">Reenviar link</button></form>
       {% elif mode == 'verified' %}
         <div class="auth-heading"><h1 id="auth-title">E-mail confirmado</h1><p>Sua conta está pronta para uso.</p></div><a class="btn btn-save" href="{{ url_for('login') }}">Entrar</a>
       {% elif mode == 'reset_done' %}
