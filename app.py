@@ -1,5 +1,6 @@
 import csv
 import hashlib
+import hmac
 import os
 import re
 import secrets
@@ -38,6 +39,22 @@ app.config["DATABASE_PATH"] = get_database_path()
 app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", secrets.token_hex(32))
 app.config["EMAIL_TOKEN_TTL_MINUTES"] = int(os.getenv("EMAIL_TOKEN_TTL_MINUTES", "30"))
 init_db(app.config["DATABASE_PATH"])
+
+
+@app.before_request
+def protect_post_requests():
+    if request.method == "POST":
+        submitted_token = request.form.get("csrf_token", "")
+        expected_token = session.get("csrf_token", "")
+        if not expected_token or not hmac.compare_digest(submitted_token, expected_token):
+            abort(400, description="Token CSRF ausente ou inválido.")
+    else:
+        session.setdefault("csrf_token", secrets.token_urlsafe(32))
+
+
+@app.context_processor
+def inject_csrf_token():
+    return {"csrf_token": lambda: session.get("csrf_token", "")}
 
 CATEGORIES = {
     "alimentacao",
