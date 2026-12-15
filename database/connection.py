@@ -2,13 +2,80 @@ import os
 import sqlite3
 from pathlib import Path
 
+try:
+    import mysql.connector
+except ImportError:  # SQLite-only local environments may omit the MySQL driver.
+    mysql = None
+else:
+    mysql = mysql.connector
+
 
 class DatabaseConfigurationError(RuntimeError):
-    """Raised when the SQLite database cannot be initialized."""
+    """Raised when the configured database cannot be opened or validated."""
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATABASE_PATH = PROJECT_ROOT / "instance" / "leaf_trail.db"
+SQLITE_ERRORS = (sqlite3.Error,)
+INTEGRITY_ERRORS = (sqlite3.IntegrityError,)
+if mysql is not None:
+    MYSQL_ERRORS = (mysql.Error,)
+    DATABASE_ERRORS = (sqlite3.Error, mysql.Error)
+    INTEGRITY_ERRORS = (sqlite3.IntegrityError, mysql.IntegrityError)
+else:
+    MYSQL_ERRORS = ()
+    DATABASE_ERRORS = SQLITE_ERRORS
+
+
+def uses_tidb():
+    return bool(os.getenv("DB_HOST"))
+
+
+class _TiDBCursor:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def execute(self, query, params=None):
+        self._cursor.execute(query.replace("?", "%s"), params or ())
+        return self
+
+    def fetchone(self):
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        return self._cursor.fetchall()
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+    @property
+    def lastrowid(self):
+        return self._cursor.lastrowid
+
+    def close(self):
+        self._cursor.close()
+
+
+class _TiDBConnection:
+    def __init__(self, connection):
+        self._connection = connection
+
+    def cursor(self):
+        return _TiDBCursor(self._connection.cursor(dictionary=True, buffered=True))
+
+    def execute(self, query, params=None):
+        cursor = self.cursor()
+        return cursor.execute(query, params)
+
+    def commit(self):
+        self._connection.commit()
+
+    def rollback(self):
+        self._connection.rollback()
+
+    def close(self):
+        self._connection.close()
 
 
 def get_database_path():
@@ -19,8 +86,46 @@ def get_database_path():
     return path.resolve()
 
 
+def _get_tidb_connection():
+    if mysql is None:
+        raise DatabaseConfigurationError("O driver MySQL não está instalado.")
+
+    required_settings = ("DB_HOST", "DB_NAME", "DB_USER", "DB_PASSWORD")
+    missing_settings = [name for name in required_settings if not os.getenv(name)]
+    if missing_settings:
+        raise DatabaseConfigurationError(
+            "Configuração TiDB ausente: " + ", ".join(missing_settings)
+        )
+
+    options = {
+        "host": os.environ["DB_HOST"],
+        "port": int(os.getenv("DB_PORT", "4000")),
+        "database": os.environ["DB_NAME"],
+        "user": os.environ["DB_USER"],
+        "password": os.environ["DB_PASSWORD"],
+        "use_pure": True,
+        "connection_timeout": 10,
+        "ssl_verify_cert": True,
+        "ssl_verify_identity": True,
+    }
+    ssl_ca = Path(os.getenv("DB_SSL_CA") or "/etc/ssl/certs/ca-certificates.crt")
+    if not ssl_ca.is_file():
+        raise DatabaseConfigurationError(
+            "Certificado CA do TiDB não encontrado; configure DB_SSL_CA com o caminho do arquivo PEM."
+        )
+    options["ssl_ca"] = str(ssl_ca)
+
+    try:
+        return _TiDBConnection(mysql.connect(**options))
+    except (*MYSQL_ERRORS, OSError, ValueError) as error:
+        raise DatabaseConfigurationError("Não foi possível conectar ao TiDB.") from error
+
+
 def get_connection(database_path=None):
-    """Open a connection to the already initialized SQLite database."""
+    """Open TiDB in production or SQLite for local development and tests."""
+    if database_path is None and uses_tidb():
+        return _get_tidb_connection()
+
     try:
         connection = sqlite3.connect(database_path or get_database_path())
         connection.row_factory = sqlite3.Row
@@ -49,8 +154,38 @@ def validate_database_storage(database_path):
         )
 
 
+def _validate_tidb_schema():
+    connection = get_connection()
+    try:
+        cursor = connection.cursor()
+        try:
+            cursor.execute("SHOW COLUMNS FROM usuarios")
+            user_columns = {row["Field"] for row in cursor.fetchall()}
+            cursor.execute("SHOW COLUMNS FROM gastos")
+            expense_columns = {row["Field"] for row in cursor.fetchall()}
+        finally:
+            cursor.close()
+    except (*MYSQL_ERRORS, DatabaseConfigurationError) as error:
+        raise DatabaseConfigurationError(
+            "O schema TiDB ainda não está pronto. Aplique database/migrations/tidb/001_add_users.sql."
+        ) from error
+    finally:
+        connection.close()
+
+    required_user_columns = {"id", "email", "nome", "senha_hash", "token_reset_hash", "token_reset_expira_em"}
+    required_expense_columns = {"id", "usuario_id", "data", "valor", "categoria", "descricao"}
+    if not required_user_columns.issubset(user_columns) or not required_expense_columns.issubset(expense_columns):
+        raise DatabaseConfigurationError(
+            "O schema TiDB está incompleto. Aplique database/migrations/tidb/001_add_users.sql."
+        )
+
+
 def init_db(database_path=None):
-    """Create and validate the SQLite schema during application startup."""
+    """Initialize SQLite locally or validate the manually migrated TiDB schema."""
+    if database_path is None and uses_tidb():
+        _validate_tidb_schema()
+        return None
+
     path = Path(database_path or get_database_path()).expanduser().resolve()
     validate_database_storage(path)
     try:
