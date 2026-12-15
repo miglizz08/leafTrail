@@ -670,12 +670,13 @@ select option {
 
 .expense-count {
   display: inline-flex;
-  padding: 5px 10px;
-  border: 1px solid var(--color-border);
+  padding: var(--space-1) var(--space-1);
+  border: 1px solid var(--border-subtle);
   border-radius: 999px;
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
   font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .table-wrapper {
@@ -690,21 +691,27 @@ select option {
 }
 
 .tabela-gastos th {
-  padding: 16px 32px;
-  border-bottom: 1px solid var(--color-border);
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.5px;
 }
 
 .tabela-gastos td {
-  padding: 20px 32px;
-  border-bottom: 1px solid var(--color-border);
-  color: var(--color-text);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   font-size: 14px;
   vertical-align: middle;
+}
+
+.tabela-gastos th.column-value,
+.tabela-gastos td.valor {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .expense-description {
@@ -718,11 +725,11 @@ select option {
 }
 
 .tabela-gastos tbody tr {
-  transition: background-color 160ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .tabela-gastos tbody tr:hover {
-  background: var(--color-surface-hover);
+  background: var(--bg-surface-hover);
 }
 
 .tabela-gastos tbody tr:last-child td {
@@ -731,18 +738,18 @@ select option {
 
 .badge-simples {
   display: inline-block;
-  padding: 6px 12px;
+  padding: var(--space-1) var(--space-2);
   border-radius: 999px;
-  background: var(--color-surface-raised);
-  color: var(--color-text-muted);
+  background: var(--bg-surface-subtle);
+  color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
 }
 
 .badge-simples[data-category] {
-  border: 1px solid var(--category-color, var(--color-border));
-  background: color-mix(in srgb, var(--category-color, var(--color-border)) 14%, var(--color-surface-raised));
-  color: var(--color-text);
+  border: 1px solid var(--category-color, var(--border-subtle));
+  background: color-mix(in srgb, var(--category-color, var(--border-subtle)) 14%, var(--bg-surface-subtle));
+  color: var(--text-primary);
 }
 
 .acoes {
@@ -760,25 +767,25 @@ select option {
   height: 34px;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(108, 78, 247, 0.25);
-  border-radius: 8px;
-  background: rgba(108, 78, 247, 0.1);
-  color: var(--color-primary-light);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-base);
+  background: var(--accent-nav-background);
+  color: var(--accent-text);
   cursor: pointer;
   font-size: 14px;
   text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease;
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .action-btn:hover {
-  border-color: rgba(108, 78, 247, 0.4);
-  background: rgba(108, 78, 247, 0.25);
+  border-color: var(--border-accent-strong);
+  background: var(--border-accent);
 }
 
 .action-btn.btn-delete {
-  border-color: rgba(244, 63, 94, 0.25);
-  background: rgba(244, 63, 94, 0.1);
-  color: var(--color-danger);
+  border-color: var(--border-danger-soft);
+  background: var(--bg-danger);
+  color: var(--danger-primary);
 }
 
 .action-btn.btn-delete:hover {
