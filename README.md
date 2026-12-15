@@ -39,7 +39,7 @@ Na inicialização, o app cria as tabelas no arquivo SQLite. O caminho vem de `D
 
 ## Publicação
 
-A configuração de deploy fica em [`render.yaml`](render.yaml), com disco persistente montado em `/var/data` e `DATABASE_PATH=/var/data/leaf_trail.db`. Discos persistentes do Render exigem serviço pago; serviços gratuitos não preservam arquivos locais após reinicialização ou deploy.
+A configuração de deploy fica em [`render.yaml`](render.yaml), com disco persistente montado em `/var/data` e `DATABASE_PATH=/var/data/leaf_trail.db`. Em produção, a aplicação confere se o disco está montado antes de abrir o banco e registra o caminho usado. Se o volume estiver ausente, ela para com erro em vez de criar outro banco vazio. Discos persistentes do Render exigem serviço pago; serviços gratuitos não preservam arquivos locais após reinicialização ou deploy.
 
 ## Testes
 
