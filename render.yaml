@@ -11,6 +11,8 @@ services:
       mountPath: /var/data
       sizeGB: 1
     envVars:
+      - key: APP_ENV
+        value: production
       - key: SECRET_KEY
         generateValue: true
       - key: DATABASE_PATH
