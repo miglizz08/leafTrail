@@ -37,7 +37,10 @@ from database.connection import DatabaseConfigurationError, get_connection, get_
 
 app = Flask(__name__)
 app.config["DATABASE_PATH"] = get_database_path()
-app.config["SECRET_KEY"] = os.getenv("SECRET_KEY", secrets.token_hex(32))
+secret_key = os.getenv("SECRET_KEY")
+if not secret_key and os.getenv("APP_ENV", "development").lower() == "production":
+    raise RuntimeError("SECRET_KEY deve ser configurada em produção.")
+app.config["SECRET_KEY"] = secret_key or secrets.token_hex(32)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_SECURE"] = (
