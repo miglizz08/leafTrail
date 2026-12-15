@@ -15,6 +15,14 @@
       pendingForm.method = "post";
       pendingForm.action = `/gastos/${encodeURIComponent(trigger.dataset.expenseId)}/excluir`;
       pendingForm.dataset.temporaryDeleteForm = "true";
+      const csrfToken = document.querySelector('form.logout-form input[name="csrf_token"]')?.value;
+      if (csrfToken) {
+        const csrfInput = document.createElement("input");
+        csrfInput.type = "hidden";
+        csrfInput.name = "csrf_token";
+        csrfInput.value = csrfToken;
+        pendingForm.append(csrfInput);
+      }
       document.body.append(pendingForm);
     }
     if (!pendingForm) return;

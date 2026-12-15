@@ -11,6 +11,7 @@ from database.connection import init_db
 
 def expense_form(**overrides):
     values = {
+        "csrf_token": "test-csrf-token",
         "descricao": "Compras do mês",
         "valor": "123,45",
         "categoria": "alimentacao",
@@ -24,9 +25,20 @@ def expense_form(**overrides):
 def client(tmp_path, monkeypatch):
     database_path = tmp_path / "nested" / "expenses.db"
     init_db(database_path)
+    with sqlite3.connect(database_path) as connection:
+        cursor = connection.execute(
+            "INSERT INTO usuarios (email, nome, senha_hash) VALUES (?, ?, ?)",
+            ("teste@example.com", "Usuario de teste", "unused-test-hash"),
+        )
+        user_id = cursor.lastrowid
     monkeypatch.setitem(app_module.app.config, "DATABASE_PATH", str(database_path))
     monkeypatch.setitem(app_module.app.config, "TESTING", True)
-    yield app_module.app.test_client()
+    test_client = app_module.app.test_client()
+    test_client.get("/login")
+    with test_client.session_transaction() as session:
+        session["user_id"] = user_id
+        session["csrf_token"] = "test-csrf-token"
+    yield test_client
 
 
 @pytest.fixture
@@ -36,9 +48,13 @@ def database_path(client):
 
 def insert_expense(database_path, expense_date, amount, category="alimentacao", description="Gasto"):
     with sqlite3.connect(database_path) as connection:
+        user_id = connection.execute(
+            "SELECT id FROM usuarios WHERE email = ?", ("teste@example.com",)
+        ).fetchone()[0]
         cursor = connection.execute(
-            "INSERT INTO gastos (data, valor, categoria, descricao) VALUES (?, ?, ?, ?)",
-            (expense_date.isoformat(), str(amount), category, description),
+            "INSERT INTO gastos (usuario_id, data, valor, categoria, descricao) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, expense_date.isoformat(), str(amount), category, description),
         )
         return cursor.lastrowid
 
