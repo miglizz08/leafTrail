@@ -1,14 +1,25 @@
-# Migrações do banco
+# Migrations do banco SQLite
 
-O arquivo `../schema.sql` representa a estrutura atual usada para criar um banco novo. Depois que a tabela já existe, mudanças futuras no banco devem ser registradas em arquivos SQL incrementais nesta pasta.
+`../schema.sql` representa a estrutura usada para criar um banco novo. No início, a aplicação cria essa estrutura e, para bancos anteriores à autenticação, adiciona a coluna `usuario_id` à tabela `gastos` quando necessário. Isso não atribui os gastos já existentes a uma conta.
+
+Os arquivos SQL desta pasta são aplicados manualmente. O Flask não os executa nem registra quais já foram aplicados.
 
 ## Convenção
 
 - Nomeie os arquivos em ordem: `001_descricao.sql`, `002_descricao.sql` e assim por diante.
-- Cada arquivo deve conter somente a mudança daquela etapa, sem recriar o banco inteiro.
-- Antes de aplicar uma migration, confira se ela corresponde à próxima mudança ainda não aplicada.
-- Aplique o SQL no banco local pelo phpMyAdmin e, em seguida, registre o arquivo no Git junto com o código relacionado.
-- Nunca altere uma migration que já foi aplicada. Para corrigir ou mudar algo, crie uma nova migration.
-- Atualize `../schema.sql` para refletir a estrutura mais recente, mantendo-o como referência para instalações novas.
+- Cada arquivo deve conter apenas a mudança daquela etapa.
+- Inclua `BEGIN;` e `COMMIT;` no SQL para que a mudança seja aplicada como uma transação.
+- Antes de aplicar uma migration, faça uma cópia do banco e confirme o caminho configurado em `DATABASE_PATH`.
+- Execute cada migration uma única vez no banco correto. Com o caminho padrão, por exemplo:
 
-O histórico das migrations versionadas no Git registra quais mudanças foram criadas. Por enquanto, a aplicação delas é manual pelo phpMyAdmin; não existe execução automática de migrations pelo Flask.
+```powershell
+python -c "import sqlite3; db=sqlite3.connect('instance/leaf_trail.db'); db.executescript(open('database/migrations/001_descricao.sql', encoding='utf-8').read()); db.close()"
+```
+
+Se `DATABASE_PATH` apontar para outro arquivo, substitua `instance/leaf_trail.db` pelo caminho configurado. Revise o resultado antes de implantar o código que depende da mudança.
+
+Nunca altere uma migration já aplicada. Para corrigir ou modificar o banco, crie a próxima migration e atualize `../schema.sql` para refletir a estrutura atual.
+
+## Gastos anteriores à autenticação
+
+Ao adicionar `usuario_id`, os gastos antigos permanecem com esse campo vazio. A aplicação não os exibe a nenhuma conta e não escolhe um proprietário automaticamente. Faça uma cópia do banco e defina quem deve ser dono desses dados antes de associá-los por SQL.
