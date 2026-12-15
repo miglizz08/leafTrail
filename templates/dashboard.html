@@ -143,6 +143,7 @@
                     <a class="action-btn" href="{{ url_for('editar_gasto', expense_id=expense.id) }}" aria-label="Editar gasto"><i
                         class="fa-solid fa-pen"></i></a>
                     <form class="inline-action-form" action="{{ url_for('excluir_gasto', expense_id=expense.id) }}" method="post" data-delete-form data-expense-name="{{ expense.descricao or 'este gasto' }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <button class="action-btn btn-delete" type="button" aria-label="Excluir gasto" data-delete-trigger><i
                           class="fa-solid fa-trash" aria-hidden="true"></i></button>
                     </form>
