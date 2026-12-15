@@ -582,7 +582,7 @@ input::placeholder {
 
 .input-icon-right input,
 .input-icon-right select {
-  padding-right: 40px;
+  padding-right: var(--space-5);
 }
 
 .input-icon-right i {
@@ -590,7 +590,7 @@ input::placeholder {
   top: 50%;
   right: 16px;
   transform: translateY(-50%);
-  color: var(--color-text-muted);
+  color: var(--text-secondary);
   font-size: 14px;
   pointer-events: none;
 }
@@ -601,74 +601,70 @@ select {
 }
 
 select option {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
+  background: var(--bg-surface-subtle);
+  color: var(--text-primary);
 }
 
 .card-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 24px 32px;
-  border-top: 1px solid var(--color-border);
-  background: var(--color-surface-tint);
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-surface-tint);
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 20px;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--radius-base);
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;
-  transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
-}
-
-.btn:active {
-  transform: translateY(1px);
+  transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
 }
 
 .btn-cancel {
-  border-color: var(--color-border);
+  border-color: var(--border-subtle);
   background: transparent;
-  color: var(--color-text);
+  color: var(--text-primary);
 }
 
 .btn-cancel:hover {
-  background: var(--color-surface-raised);
+  background: var(--bg-surface-subtle);
 }
 
 .btn-save {
-  background: var(--color-primary);
-  color: #fff;
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
 }
 
 .btn-save:hover {
-  background: var(--color-primary-hover);
+  background: var(--accent-hover);
 }
 
 .table-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 24px 32px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
 }
 
 .table-title h2 {
-  margin-bottom: 4px;
-  color: var(--color-text);
+  margin-bottom: var(--space-1);
+  color: var(--text-primary);
   font-size: 18px;
   font-weight: 600;
 }
 
 .table-title p {
-  color: var(--color-text-muted);
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
