@@ -902,14 +902,14 @@ select option {
     min-height: 64px;
     align-items: center;
     justify-content: space-between;
-    padding: 10px 18px;
-    border-bottom: 1px solid var(--color-border);
-    background: var(--color-mobile-header);
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--border-subtle);
+    background: var(--bg-mobile-header);
     backdrop-filter: blur(12px);
   }
 
   .mobile-header .logo {
-    gap: 10px;
+    gap: var(--space-1);
     padding: 0;
     margin: 0;
     border: 0;
@@ -931,10 +931,10 @@ select option {
     height: 40px;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--color-border);
-    border-radius: 8px;
-    background: var(--color-surface-raised);
-    color: var(--color-text);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-base);
+    background: var(--bg-surface-subtle);
+    color: var(--text-primary);
     cursor: pointer;
     font-size: 19px;
   }
@@ -948,10 +948,10 @@ select option {
     display: none;
     width: 100%;
     height: auto;
-    padding: 12px 18px 18px;
+    padding: var(--space-2) var(--space-2) var(--space-2);
     border: 0;
-    border-bottom: 1px solid var(--color-border);
-    box-shadow: var(--color-menu-shadow);
+    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-card);
   }
 
   .sidebar.is-open {
@@ -967,7 +967,7 @@ select option {
   }
 
   .menu a {
-    padding: 12px;
+    padding: var(--space-2);
   }
 
   .dica {
@@ -985,8 +985,8 @@ select option {
   .top-header {
     align-items: flex-start;
     flex-direction: column;
-    gap: 14px;
-    padding: 24px 16px;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
   }
 
   .header-actions {
@@ -1001,33 +1001,33 @@ select option {
   }
 
   .content-area {
-    padding: 0 16px 24px;
+    padding: 0 var(--space-2) var(--space-3);
   }
 
   .card-header,
   .card-body {
-    padding: 24px 20px;
+    padding: var(--space-3) var(--space-3);
   }
 
   .form-message {
-    margin: 16px 20px 0;
+    margin: var(--space-2) var(--space-3) 0;
   }
 
   .form-row {
     grid-template-columns: 1fr;
-    gap: 20px;
+    gap: var(--space-3);
   }
 
   .card-footer {
-    padding: 16px 20px;
+    padding: var(--space-2) var(--space-3);
   }
 
   .table-card-header {
-    padding: 20px;
+    padding: var(--space-3);
   }
 
   .dashboard-toast {
-    margin: 16px 16px 0;
+    margin: var(--space-2) var(--space-2) 0;
   }
 
   .table-wrapper {
@@ -1051,9 +1051,9 @@ select option {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 8px 12px;
-    padding: 16px 20px;
-    border-top: 1px solid var(--color-border);
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-top: 1px solid var(--border-subtle);
   }
 
   .tabela-gastos tbody tr:hover {
