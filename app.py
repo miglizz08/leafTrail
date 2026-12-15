@@ -6,6 +6,7 @@ import re
 import secrets
 import smtplib
 import sqlite3
+from urllib.parse import urlsplit
 from datetime import timezone
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -92,6 +93,21 @@ def hash_token(token):
 
 def create_token():
     return secrets.token_urlsafe(32)
+
+
+def is_safe_redirect_target(target):
+    if not target or "\\" in target:
+        return False
+    try:
+        parsed = urlsplit(target)
+    except ValueError:
+        return False
+    return (
+        parsed.scheme == ""
+        and parsed.netloc == ""
+        and target.startswith("/")
+        and not target.startswith("//")
+    )
 
 
 def current_user():
@@ -275,7 +291,10 @@ def login():
             session["user_id"] = user["id"]
             if user["email_verificado_em"] is None:
                 return redirect(url_for("verify_email_notice"))
-            return redirect(request.args.get("next") or url_for("dashboard"))
+            next_target = request.args.get("next", "")
+            if is_safe_redirect_target(next_target):
+                return redirect(next_target)
+            return redirect(url_for("dashboard"))
     return render_template("auth.html", mode="login", error=error)
 
 
@@ -427,7 +446,7 @@ def reset_password(token):
     return render_template("auth.html", mode="reset", token=token, error=error)
 
 
-@app.route("/sair", methods=["POST", "GET"])
+@app.route("/sair", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("login"))

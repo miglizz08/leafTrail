@@ -1073,6 +1073,8 @@ select option {
 .dashboard-add:hover { transform: translateY(-1px); background: var(--color-primary-hover); box-shadow: var(--color-dashboard-shadow); }
 .dashboard-export-actions { display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 8px; }
 .dashboard-export { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid var(--color-border); border-radius: 6px; background: var(--color-surface-raised); color: var(--color-text); font-size: 13px; font-weight: 600; text-decoration: none; transition: border-color 160ms ease, background 160ms ease; }
+.logout-form { margin: 0; }
+.logout-button { font-family: inherit; cursor: pointer; }
 .dashboard-export:hover { border-color: var(--color-primary-light); background: var(--color-surface); }
 .dashboard-export:focus-visible { outline: 2px solid var(--color-primary-light); outline-offset: 2px; }
 .dashboard-content-area .expense-count,
