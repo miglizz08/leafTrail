@@ -95,9 +95,14 @@
       return;
     }
 
-    head.innerHTML = '<th>Data</th><th>Descrição</th><th>Categoria</th><th class="column-value">Valor</th><th>Ações</th>';
+    head.innerHTML = '<th class="column-date"><button type="button" class="table-sort" data-sort="date">Data <span aria-hidden="true"></span></button></th><th>Descrição</th><th>Categoria</th><th class="column-value"><button type="button" class="table-sort" data-sort="amount">Valor <span aria-hidden="true"></span></button></th><th class="column-actions">Ações</th>';
     data.expenses.forEach((expense) => {
       const row = document.createElement("tr");
+      row.dataset.expenseRow = "";
+      row.dataset.description = expense.description === "Sem descrição" ? "" : expense.description;
+      row.dataset.category = expense.category;
+      row.dataset.amount = expense.amount;
+      row.dataset.date = expense.date;
       const expenseDate = dateFormatter.format(new Date(`${expense.date}T00:00:00Z`));
       row.innerHTML = '<td class="column-date"></td><td class="description-cell"></td><td class="column-category"></td><td class="valor"></td><td class="acoes"></td>';
       row.cells[0].textContent = expenseDate;
@@ -108,15 +113,22 @@
       setCategoryBadgeColor(categoryBadge, expense.category);
       row.cells[2].append(categoryBadge);
       row.cells[3].textContent = formatter.format(expense.amount);
-      const edit = document.createElement("a");
-      edit.className = "action-btn";
-      edit.href = `/gastos/${expense.id}/editar`;
+      const edit = document.createElement("button");
+      edit.className = "action-btn btn-edit";
+      edit.type = "button";
       edit.setAttribute("aria-label", "Editar gasto");
+      edit.dataset.editTrigger = "";
+      edit.dataset.expenseId = expense.id;
+      edit.dataset.expenseDescription = expense.description === "Sem descrição" ? "" : expense.description;
+      edit.dataset.expenseAmount = expense.amount;
+      edit.dataset.expenseCategory = expense.category;
+      edit.dataset.expenseDate = expense.date;
       edit.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i>';
       const remove = document.createElement("button");
       remove.className = "action-btn btn-delete";
       remove.type = "button";
       remove.setAttribute("aria-label", "Excluir gasto");
+      remove.dataset.deleteTrigger = "";
       remove.dataset.expenseId = expense.id;
       remove.dataset.expenseName = expense.description;
       remove.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
@@ -124,6 +136,7 @@
       tableBody.append(row);
     });
     if (!data.expenses.length) tableBody.innerHTML = '<tr><td colspan="5">Nenhum gasto neste período.</td></tr>';
+    if (window.refreshExpenseTableFilter) window.refreshExpenseTableFilter();
   }
 
   function drawChart(data) {

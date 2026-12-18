@@ -681,8 +681,14 @@ select option {
 
 .table-wrapper {
   width: 100%;
-  overflow-x: hidden;
+  overflow-x: auto;
 }
+.expense-table-tools { box-sizing: border-box; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; width: 100%; padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); overflow: visible; }
+.expense-table-tools input, .expense-table-tools select { box-sizing: border-box; width: auto; height: 40px; padding: var(--space-1) var(--space-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-base); background: var(--bg-surface-subtle); color: var(--text-primary); }
+.expense-table-tools input { flex: 1 1 240px; min-width: 0; }
+.expense-table-tools select { flex: 0 0 auto; min-width: 168px; max-width: 240px; padding-right: var(--space-4); }
+.table-sort { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.table-sort:hover { color: var(--accent-primary); }
 
 .tabela-gastos {
   width: 100%;
@@ -713,6 +719,14 @@ select option {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+.tabela-gastos th:last-child,
+.tabela-gastos td.acoes {
+  padding-right: var(--space-3);
+  white-space: nowrap;
+}
+
+.tabela-gastos th:last-child { text-align: right; }
 
 .expense-description {
   display: block;
@@ -753,6 +767,10 @@ select option {
 }
 
 .acoes {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
   text-align: right;
   white-space: nowrap;
 }
@@ -775,6 +793,17 @@ select option {
   font-size: 14px;
   text-decoration: none;
   transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease;
+}
+
+.action-btn.btn-edit {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  color: var(--text-on-accent);
+}
+
+.action-btn.btn-edit:hover {
+  border-color: var(--accent-hover);
+  background: var(--accent-hover);
 }
 
 .action-btn:hover {
@@ -831,6 +860,7 @@ select option {
 
 .delete-dialog {
   width: min(420px, calc(100% - 32px));
+  max-height: calc(100vh - var(--space-4));
   padding: 0;
   margin: auto;
   border: 1px solid var(--border-subtle);
@@ -839,6 +869,8 @@ select option {
   color: var(--text-primary);
   box-shadow: var(--shadow-card);
 }
+
+.delete-dialog[open], .edit-dialog[open] { inset: 0; margin: auto; }
 
 .delete-dialog::backdrop {
   background: var(--bg-modal-backdrop);
@@ -856,9 +888,11 @@ select option {
 }
 
 .delete-dialog h2 {
-  margin-bottom: var(--space-1);
+  margin: 0;
   font-size: 20px;
 }
+
+.delete-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
 
 .delete-dialog p {
   color: var(--text-secondary);
@@ -878,6 +912,17 @@ select option {
   margin-top: var(--space-3);
 }
 
+.edit-dialog { width: min(480px, calc(100% - 32px)); max-height: calc(100vh - var(--space-4)); padding: 0; border: 1px solid var(--border-subtle); border-radius: var(--radius-base); background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-card); }
+.edit-dialog::backdrop { background: var(--bg-modal-backdrop); }
+.edit-dialog-content { display: grid; gap: var(--space-1); padding: var(--space-3); overflow-y: auto; }
+.edit-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-1); }
+.edit-dialog h2 { margin: 0; font-size: 20px; }
+.dialog-close { border: 0; background: transparent; color: var(--text-secondary); font-size: 28px; line-height: 1; cursor: pointer; }
+.edit-dialog-content > label { margin-top: var(--space-1); color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.edit-dialog input, .edit-dialog select { width: 100%; min-height: 48px; padding: var(--space-1) var(--space-2); border: 1px solid var(--border-subtle); border-radius: var(--radius-base); background: var(--bg-surface-subtle); color: var(--text-primary); }
+.field-error { min-height: 16px; margin: 0; color: var(--danger-primary); font-size: 12px; }
+.edit-dialog-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2); }
+
 .btn-danger {
   background: var(--danger-hover);
   color: var(--text-on-accent);
@@ -889,6 +934,7 @@ select option {
 }
 
 @media (max-width: 767px) {
+  .expense-table-tools { flex-wrap: wrap; }
   .layout {
     display: block;
     min-height: 100vh;
@@ -1111,9 +1157,16 @@ select option {
     gap: var(--space-1);
   }
 
+  .edit-dialog-actions .btn { flex: 1; min-width: 0; }
+
   .empty-state {
     min-height: 240px;
   }
+}
+
+@media (max-width: 375px) {
+  .expense-table-tools { flex-direction: column; align-items: stretch; gap: var(--space-1); padding: var(--space-2); }
+  .expense-table-tools input, .expense-table-tools select { width: 100%; max-width: none; min-width: 0; flex: 1 1 100%; }
 }
 
 @media (max-width: 380px) {

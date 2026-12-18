@@ -6,7 +6,7 @@
   const expenseName = dialog.querySelector("[data-delete-expense-name]");
 
   document.addEventListener("click", (event) => {
-    const trigger = event.target.closest("[data-delete-trigger], [data-expense-id]");
+    const trigger = event.target.closest("[data-delete-trigger]");
     if (!trigger) return;
 
     pendingForm = trigger.closest("form[data-delete-form]");
@@ -28,8 +28,15 @@
     if (!pendingForm) return;
 
     expenseName.textContent = pendingForm.dataset.expenseName || trigger.dataset.expenseName || "este gasto";
+    document.querySelectorAll("dialog[open]").forEach((openDialog) => {
+      if (openDialog !== dialog) openDialog.close("cancel");
+    });
     dialog.showModal();
   });
+
+  dialog.querySelectorAll("[data-delete-close]").forEach((button) => button.addEventListener("click", () => dialog.close("cancel")));
+  dialog.addEventListener("cancel", (event) => { event.preventDefault(); dialog.close("cancel"); });
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close("cancel"); });
 
   dialog.addEventListener("close", () => {
     const formToSubmit = pendingForm;

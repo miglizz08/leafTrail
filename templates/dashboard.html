@@ -119,9 +119,18 @@
           </div>
 
           <div class="table-wrapper">
+            <div class="expense-table-tools" data-expense-tools>
+              <label class="sr-only" for="expense-search">Buscar lançamento</label>
+              <input id="expense-search" type="search" placeholder="Buscar por descrição..." data-expense-search autocomplete="off">
+              <label class="sr-only" for="expense-category-filter">Filtrar categoria</label>
+              <select id="expense-category-filter" data-expense-category-filter>
+                <option value="">Todas</option>
+                {% for value, label in category_labels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+              </select>
+            </div>
             <table class="tabela-gastos">
               <thead>
-                <tr data-table-head-row><th class="column-date">Data</th><th class="column-description">Descrição</th><th class="column-category">Categoria</th><th class="column-value">Valor</th><th style="text-align: right;">Ações</th></tr>
+                <tr data-table-head-row><th class="column-date"><button type="button" class="table-sort" data-sort="date">Data <span aria-hidden="true"></span></button></th><th class="column-description">Descrição</th><th class="column-category">Categoria</th><th class="column-value"><button type="button" class="table-sort" data-sort="amount">Valor <span aria-hidden="true"></span></button></th><th class="column-actions">Ações</th></tr>
               </thead>
               <tbody>
                 {% if db_error %}
@@ -130,7 +139,7 @@
                 </tr>
                 {% elif expenses %}
                 {% for expense in expenses %}
-                <tr>
+                <tr data-expense-row data-description="{{ expense.descricao or '' }}" data-category="{{ expense.categoria }}" data-amount="{{ expense.valor }}" data-date="{{ expense.data.isoformat() }}">
                   <td class="column-date"><time>{{ expense.data | expense_date }}</time></td>
                   <td class="description-cell">
                     <span class="expense-description">{{ expense.descricao or "Sem descrição" }}</span>
@@ -143,8 +152,10 @@
                   </td>
                   <td class="valor">{{ expense.valor | brl }}</td>
                   <td class="acoes">
-                    <a class="action-btn" href="{{ url_for('editar_gasto', expense_id=expense.id) }}" aria-label="Editar gasto"><i
-                        class="fa-solid fa-pen"></i></a>
+                    <button class="action-btn btn-edit" type="button" aria-label="Editar gasto"
+                      data-edit-trigger data-expense-id="{{ expense.id }}" data-expense-description="{{ expense.descricao or '' }}"
+                      data-expense-amount="{{ expense.valor }}" data-expense-category="{{ expense.categoria }}"
+                      data-expense-date="{{ expense.data.isoformat() }}"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
                     <form class="inline-action-form" action="{{ url_for('excluir_gasto', expense_id=expense.id) }}" method="post" data-delete-form data-expense-name="{{ expense.descricao or 'este gasto' }}">
                       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                       <button class="action-btn btn-delete" type="button" aria-label="Excluir gasto" data-delete-trigger><i
@@ -178,7 +189,7 @@
   <dialog class="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description">
     <form method="dialog" class="delete-dialog-content">
       <span class="delete-dialog-icon" aria-hidden="true"><i class="fa-solid fa-trash"></i></span>
-      <h2 id="delete-dialog-title">Excluir gasto?</h2>
+      <div class="delete-dialog-heading"><h2 id="delete-dialog-title">Excluir gasto?</h2><button class="dialog-close" type="button" data-delete-close aria-label="Fechar">&times;</button></div>
       <p id="delete-dialog-description">Tem certeza que deseja excluir <strong data-delete-expense-name></strong>? Essa ação não pode ser desfeita.</p>
       <div class="delete-dialog-actions">
         <button class="btn btn-cancel" value="cancel">Cancelar</button>
@@ -187,9 +198,32 @@
     </form>
   </dialog>
 
+  <dialog class="edit-dialog" aria-labelledby="edit-dialog-title">
+    <form method="post" class="edit-dialog-content" data-edit-form novalidate>
+      <div class="edit-dialog-heading"><h2 id="edit-dialog-title">Editar Gasto</h2><button class="dialog-close" type="button" data-edit-close aria-label="Fechar">&times;</button></div>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="edit-description">Descrição</label>
+      <input id="edit-description" name="descricao" type="text" required maxlength="255">
+      <p class="field-error" data-edit-error="descricao" role="alert"></p>
+      <label for="edit-amount">Valor (R$)</label>
+      <input id="edit-amount" name="valor" type="number" min="0.01" step="0.01" required>
+      <p class="field-error" data-edit-error="valor" role="alert"></p>
+      <label for="edit-category">Categoria</label>
+      <select id="edit-category" name="categoria" required>
+        {% for value, label in category_labels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
+      </select>
+      <p class="field-error" data-edit-error="categoria" role="alert"></p>
+      <label for="edit-date">Data</label><input id="edit-date" name="data" type="date" required>
+      <p class="field-error" data-edit-error="data" role="alert"></p>
+      <div class="edit-dialog-actions"><button class="btn btn-cancel" type="button" data-edit-close>Cancelar</button><button class="btn btn-save" type="submit">Salvar Alterações</button></div>
+    </form>
+  </dialog>
+
   <script src="{{ url_for('static', filename='js/current_date.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/mobile_menu.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/delete_confirmation.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/expense_edit_modal.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/expense_table_filter.js') }}" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/apexcharts" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard_charts.js') }}" defer></script>
 </body>
