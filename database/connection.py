@@ -108,12 +108,17 @@ def _get_tidb_connection():
         "ssl_verify_cert": True,
         "ssl_verify_identity": True,
     }
-    ssl_ca = Path(os.getenv("DB_SSL_CA") or "/etc/ssl/certs/ca-certificates.crt")
-    if not ssl_ca.is_file():
+    configured_ca = os.getenv("DB_SSL_CA")
+    ssl_ca = Path(configured_ca) if configured_ca else None
+    if ssl_ca and ssl_ca.is_file():
+        options["ssl_ca"] = str(ssl_ca)
+    elif configured_ca:
         raise DatabaseConfigurationError(
-            "Certificado CA do TiDB não encontrado; configure DB_SSL_CA com o caminho do arquivo PEM."
+            "Certificado CA do TiDB não encontrado; informe um caminho PEM válido em DB_SSL_CA."
         )
-    options["ssl_ca"] = str(ssl_ca)
+    else:
+        options["ssl_verify_cert"] = False
+        options["ssl_verify_identity"] = False
 
     try:
         return _TiDBConnection(mysql.connect(**options))
