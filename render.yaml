@@ -2,24 +2,26 @@ services:
   - type: web
     name: leaftrail
     runtime: python
-    plan: starter
-    branch: main
+    plan: free
+    branch: layout-novo-gasto
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
-    disk:
-      name: leaftrail-data
-      mountPath: /var/data
-      sizeGB: 1
     envVars:
       - key: APP_ENV
         value: production
       - key: SECRET_KEY
         generateValue: true
-      - key: DATABASE_PATH
-        value: /var/data/leaf_trail.db
-      - key: PERSISTENT_DATA_DIR
-        value: /var/data
-      - key: REQUIRE_PERSISTENT_DATABASE
-        value: "true"
       - key: SESSION_COOKIE_SECURE
         value: "true"
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSL_CA
+        sync: false

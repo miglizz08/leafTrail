@@ -5,7 +5,6 @@ import os
 import re
 import secrets
 import smtplib
-import sqlite3
 from urllib.parse import urlsplit
 from datetime import timezone
 from collections import defaultdict
@@ -32,13 +31,26 @@ from reportlab.platypus import (
 )
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database.connection import DatabaseConfigurationError, get_connection, get_database_path, init_db
+from database.connection import (
+    DATABASE_ERRORS,
+    INTEGRITY_ERRORS,
+    DatabaseConfigurationError,
+    get_connection,
+    get_database_path,
+    init_db,
+    uses_tidb,
+)
+
+DB_EXCEPTIONS = (*DATABASE_ERRORS, DatabaseConfigurationError)
 
 
 app = Flask(__name__)
-app.config["DATABASE_PATH"] = get_database_path()
+app.config["DATABASE_PATH"] = None if uses_tidb() else get_database_path()
 secret_key = os.getenv("SECRET_KEY")
-if not secret_key and os.getenv("APP_ENV", "development").lower() == "production":
+is_production = os.getenv("APP_ENV", "development").lower() == "production"
+if is_production and not uses_tidb():
+    raise RuntimeError("DB_HOST deve apontar para o banco TiDB em produção.")
+if not secret_key and is_production:
     raise RuntimeError("SECRET_KEY deve ser configurada em produção.")
 app.config["SECRET_KEY"] = secret_key or secrets.token_hex(32)
 app.config["SESSION_COOKIE_HTTPONLY"] = True
@@ -47,7 +59,10 @@ app.config["SESSION_COOKIE_SECURE"] = (
     os.getenv("SESSION_COOKIE_SECURE", "").lower() in {"1", "true", "yes"}
 )
 init_db(app.config["DATABASE_PATH"])
-app.logger.info("Usando banco SQLite em %s", app.config["DATABASE_PATH"])
+if uses_tidb():
+    app.logger.info("Usando banco TiDB configurado por variáveis de ambiente.")
+else:
+    app.logger.info("Usando banco SQLite em %s", app.config["DATABASE_PATH"])
 
 
 @app.before_request
@@ -324,7 +339,7 @@ def register():
                 )
                 user_id = connection.execute("SELECT id FROM usuarios WHERE email = ?", (email,)).fetchone()["id"]
                 connection.commit()
-            except sqlite3.IntegrityError:
+            except INTEGRITY_ERRORS:
                 error = "Este e-mail já está cadastrado."
             finally:
                 connection.close()
@@ -454,7 +469,7 @@ def dashboard_api():
             (session["user_id"], start_date.isoformat(), today.isoformat()),
         )
         expenses = [expense_from_row(row) for row in cursor.fetchall()]
-    except (sqlite3.Error, DatabaseConfigurationError):
+    except DB_EXCEPTIONS:
         app.logger.exception("Não foi possível carregar os dados da dashboard.")
         return jsonify({"error": "Não foi possível carregar os dados."}), 503
     finally:
@@ -473,7 +488,7 @@ def dashboard_api():
 def export_expenses_csv():
     try:
         expenses = fetch_all_expenses(session["user_id"])
-    except (sqlite3.Error, DatabaseConfigurationError):
+    except DB_EXCEPTIONS:
         app.logger.exception("Não foi possível exportar os gastos.")
         return "Não foi possível gerar o arquivo CSV.", 503
 
@@ -671,7 +686,7 @@ def build_expenses_pdf(expenses):
 def export_expenses_pdf():
     try:
         expenses = fetch_all_expenses(session["user_id"])
-    except (sqlite3.Error, DatabaseConfigurationError):
+    except DB_EXCEPTIONS:
         app.logger.exception("Não foi possível exportar os gastos em PDF.")
         return "Não foi possível gerar o arquivo PDF.", 503
 
@@ -772,7 +787,7 @@ def dashboard():
         total = totals["total"]
         expense_count = totals["expense_count"]
 
-    except (sqlite3.Error, DatabaseConfigurationError):
+    except DB_EXCEPTIONS:
         app.logger.exception("Não foi possível carregar os gastos do banco de dados.")
         return render_template("dashboard.html", db_error=True), 503
     finally:
@@ -826,7 +841,7 @@ def novo_gasto():
             (session["user_id"], expense_date.isoformat(), str(amount), category, description),
         )
         connection.commit()
-    except (sqlite3.Error, DatabaseConfigurationError):
+    except DB_EXCEPTIONS:
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível salvar o gasto no banco de dados.")
@@ -858,7 +873,7 @@ def editar_gasto(expense_id):
                 (expense_id, session["user_id"]),
             )
             expense = cursor.fetchone()
-        except (sqlite3.Error, DatabaseConfigurationError):
+        except DB_EXCEPTIONS:
             app.logger.exception("Não foi possível carregar o gasto para edição.")
             return "Não foi possível carregar o gasto.", 503
         finally:
@@ -909,7 +924,7 @@ def editar_gasto(expense_id):
             (expense_date.isoformat(), str(amount), category, description, expense_id),
         )
         connection.commit()
-    except (sqlite3.Error, DatabaseConfigurationError):
+    except DB_EXCEPTIONS:
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível atualizar o gasto no banco de dados.")
@@ -943,7 +958,7 @@ def excluir_gasto(expense_id):
             abort(404)
 
         connection.commit()
-    except (sqlite3.Error, DatabaseConfigurationError):
+    except DB_EXCEPTIONS:
         if connection is not None:
             connection.rollback()
         app.logger.exception("Não foi possível excluir o gasto do banco de dados.")
