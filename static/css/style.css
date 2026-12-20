@@ -1323,3 +1323,57 @@ select option {
   .dashboard-kpi strong { grid-column: 2; grid-row: 1 / span 2; white-space: nowrap; font-size: clamp(13px, 4.2vw, 16px); }
   .dashboard-export { min-height: 36px; gap: var(--space-1); padding: 0 var(--space-1); font-size: 12px; }
 }
+
+/* Compact horizontal authenticated dashboard */
+.layout { display: block; min-height: 100vh; }
+.main-content { width: 100%; min-width: 0; }
+.top-header { box-sizing: border-box; width: 100%; max-width: 1160px; min-height: 80px; padding: 16px 24px; margin: 0 auto; gap: 24px; }
+.brand { display: inline-flex; min-width: 0; align-items: center; gap: 8px; color: var(--text-primary); text-decoration: none; white-space: nowrap; }
+.brand strong { font-size: 18px; }
+.brand .logo-icon { width: 40px; height: 40px; flex: 0 0 40px; }
+.monthly-header-total { margin: 0; color: var(--text-primary); font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.header-actions { flex: 0 0 auto; gap: 8px; }
+.dashboard-add { display: inline-flex; width: auto; height: 40px; flex: 0 0 auto !important; align-items: center; gap: 8px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
+.dashboard-add kbd { margin-left: 4px; padding: 2px 6px; border: 1px solid currentColor; border-radius: 4px; font: inherit; font-size: 11px; opacity: .8; }
+.content-area.dashboard-content-area { box-sizing: border-box; width: 100%; max-width: 1160px; padding: 24px; margin: 0 auto; align-items: stretch; gap: 16px; }
+.dashboard-view { display: contents; width: 100%; max-width: none; }
+.dashboard-kpis { gap: 16px; }
+.dashboard-kpi { min-height: 104px; gap: 8px; padding: 16px; border-radius: 10px; }
+.dashboard-panels { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; width: 100%; }
+.dashboard-chart-card, .dashboard-table-card { box-sizing: border-box; width: 100%; min-width: 0; padding: 16px; border-radius: 10px; }
+.dashboard-chart-card { transition: opacity 150ms ease; }
+.dashboard-table-card { overflow: visible; }
+.table-card-header { padding: 0 8px 16px; }
+.table-tools-wrap { padding: 0; overflow: visible; }
+.expense-table-tools { padding: 16px 24px; margin: 0 0 8px; }
+.table-wrapper { width: 100%; overflow-x: auto; }
+.tabela-gastos { min-width: 640px; }
+.tabela-gastos th.column-value, .tabela-gastos td.valor { text-align: right; font-variant-numeric: tabular-nums; }
+.tabela-gastos th.column-actions, .tabela-gastos td.acoes { padding-right: 24px; text-align: right; white-space: nowrap; }
+.table-sort span { color: var(--accent-primary); white-space: nowrap; }
+.dashboard-content-area :focus-visible, .top-header :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
+@media (max-width: 1023px) {
+  .dashboard-panels { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .dashboard-chart-wrap { min-height: 260px; }
+  .dashboard-chart { min-height: 244px; }
+}
+@media (max-width: 767px) {
+  .top-header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 16px; }
+  .brand { grid-column: 1; }
+  .header-actions { grid-column: 1 / -1; grid-row: 2; justify-self: end; }
+  .monthly-header-total { grid-column: 1 / -1; grid-row: 3; white-space: normal; }
+  .dashboard-add kbd { display: none; }
+  .content-area.dashboard-content-area { padding: 16px; }
+  .dashboard-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .dashboard-kpi { min-height: 88px; padding: 8px; }
+  .dashboard-kpi strong { font-size: 16px; }
+  .expense-table-tools { padding: 16px; }
+  .table-card-header { padding-inline: 8px; }
+}
+@media (max-width: 480px) {
+  .dashboard-kpis { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-kpi { min-height: 72px; }
+  .dashboard-add { padding: 0 12px; }
+  .dashboard-add span { font-size: 13px; }
+}
+.dashboard-chart-card.is-loading { opacity: .72; }
