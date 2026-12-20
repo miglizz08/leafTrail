@@ -211,6 +211,7 @@
       setText("[data-table-count]", formatExpenseCount(data.expense_count));
       setActivePeriod(period);
       document.querySelector(`[data-kpi-total="${period}"]`).textContent = formatter.format(data.total);
+      if (period === "monthly") setText("[data-monthly-header-total]", `Total do mês: ${formatter.format(data.total)}`);
       document.querySelector(`[data-kpi-count="${period}"]`).textContent = formatExpenseCount(data.expense_count);
       updateTable(data);
       drawChart(data);
@@ -255,6 +256,7 @@
       if (!response.ok) return;
       const data = await response.json();
       document.querySelector(`[data-kpi-total="${period}"]`).textContent = formatter.format(data.total);
+      if (period === "monthly") setText("[data-monthly-header-total]", `Total do mês: ${formatter.format(data.total)}`);
       document.querySelector(`[data-kpi-count="${period}"]`).textContent = formatExpenseCount(data.expense_count);
     } catch (_error) {
       // A primeira carga do período ativo exibe o erro no painel.
