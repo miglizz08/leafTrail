@@ -92,6 +92,7 @@
         tableBody.append(row);
       });
       if (!data.categories.length) tableBody.innerHTML = '<tr><td colspan="3">Sem gastos nesta semana.</td></tr>';
+      if (window.refreshExpenseTableFilter) window.refreshExpenseTableFilter();
       return;
     }
 
@@ -164,7 +165,7 @@
     } else if (state.period === "weekly") {
       options = { ...shared, colors: chartData.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : themeValue("--accent-chart-muted")), series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 10, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
     } else {
-      options = { ...shared, colors: [BRAND_PURPLE], series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), crosshairs: { show: true, stroke: { color: themeValue("--accent-chart-crosshair"), width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3, colors: [BRAND_PURPLE] }, markers: { size: 0, colors: [BRAND_PURPLE], strokeColors: themeValue("--bg-surface"), strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, tooltip: { ...shared.tooltip, marker: { show: true, fillColors: [BRAND_PURPLE] } }, fill: { type: "gradient", colors: [BRAND_PURPLE], gradient: { shadeIntensity: 0, opacityFrom: 0.22, opacityTo: 0.02, stops: [0, 90, 100] } }, legend: { show: false } };
+      options = { ...shared, colors: [BRAND_PURPLE], series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), crosshairs: { show: true, stroke: { color: themeValue("--accent-chart-crosshair"), width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3, colors: [BRAND_PURPLE] }, markers: { size: 0, colors: [BRAND_PURPLE], strokeColors: themeValue("--bg-surface"), strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, tooltip: { ...shared.tooltip, marker: { show: true, fillColors: [BRAND_PURPLE] } }, fill: { type: "solid", opacity: 0.18, colors: [BRAND_PURPLE] }, legend: { show: false } };
     }
 
     if (state.chart) state.chart.destroy();
@@ -187,6 +188,8 @@
 
   async function loadPeriod(period, week = state.week) {
     const requestId = ++state.request;
+    const chartCard = document.querySelector(".dashboard-chart-card");
+    chartCard?.classList.add("is-loading");
     state.period = period;
     state.week = week;
     setText("[data-chart-eyebrow]", labels[period][0]);
@@ -215,11 +218,13 @@
       document.querySelector(`[data-kpi-count="${period}"]`).textContent = formatExpenseCount(data.expense_count);
       updateTable(data);
       drawChart(data);
+      chartCard?.classList.remove("is-loading");
       state.rangeLabel = data.range_label;
       state.committedPeriod = period;
       state.committedWeek = week;
     } catch (error) {
       if (requestId === state.request) {
+        chartCard?.classList.remove("is-loading");
         state.period = state.committedPeriod;
         state.week = state.committedWeek;
         setActivePeriod(state.committedPeriod);
