@@ -15,63 +15,19 @@
 
   <div class="layout">
 
-    <header class="mobile-header">
-      <div class="logo">
-        <div class="logo-icon" aria-hidden="true">
-          <img src="{{ url_for('static', filename='folha.svg') }}" alt="">
-        </div>
-        <strong>Leaf Trail</strong>
-      </div>
-      <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">
-        <i class="fa-solid fa-bars" aria-hidden="true"></i>
-      </button>
-    </header>
-
-    <aside class="sidebar" id="primary-navigation">
-      <div class="logo">
-        <!-- Ícone SVG direto no código (Sem precisar de imagem) -->
-        <div class="logo-icon">
-          <img src="{{ url_for('static', filename='folha.svg') }}" alt="">
-        </div>
-        <div>
-          <strong>Leaf Trail</strong>
-        </div>
-      </div>
-
-      <nav class="menu">
-        <a href="/" class="active"><i class="fa-solid fa-chart-simple"></i> Dashboard</a>
-        <a href="/novo-gasto"><i class="fa-solid fa-plus"></i> Novo Gasto</a>
-      </nav>
-
-      <div class="dica">
-        <small>Dica rápida</small>
-        <p>Mantenha seus gastos atualizados.</p>
-        <span>Leva menos de um minuto para registrar.</span>
-      </div>
-    </aside>
 
     <main class="main-content">
+      <h1 class="sr-only">Dashboard</h1>
 
       <header class="top-header">
-        <div>
-          <div class="tag"><span></span> Visão geral</div>
-          <h1>Dashboard</h1>
-        </div>
+        <a class="brand" href="{{ url_for('dashboard') }}" aria-label="Leaf Trail, dashboard">
+          <span class="logo-icon" aria-hidden="true"><img src="{{ url_for('static', filename='folha.svg') }}" alt=""></span><strong>Leaf Trail</strong>
+        </a>
         <p class="monthly-header-total" data-monthly-header-total aria-live="polite">Total do mês: R$ 0,00</p>
         <div class="header-actions">
-          <div class="data-topo">
-            <i class="fa-regular fa-calendar"></i> <time data-current-date></time>
-          </div>
-          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Ativar tema claro">
-            <i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i>
-          </button>
-          <a href="{{ url_for('novo_gasto') }}" class="dashboard-add" aria-label="Novo gasto" title="Novo gasto">
-            <i class="fa-solid fa-plus" aria-hidden="true"></i>
-          </a>
-          <form method="post" action="{{ url_for('logout') }}" class="logout-form">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button type="submit" class="dashboard-export logout-button" aria-label="Sair da conta">Sair</button>
-          </form>
+          <a href="{{ url_for('novo_gasto') }}" class="dashboard-add" aria-label="Novo gasto"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Novo Gasto</span><kbd>N</kbd></a>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Ativar tema claro"><i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i></button>
+          <form method="post" action="{{ url_for('logout') }}" class="logout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="dashboard-export logout-button" aria-label="Sair da conta">Sair</button></form>
         </div>
       </header>
 
@@ -83,14 +39,13 @@
             <button class="dashboard-kpi" type="button" aria-pressed="false" data-period="weekly"><span>Semana</span><strong data-kpi-total="weekly">R$ 0,00</strong><small data-kpi-count="weekly">Semana do mês</small></button>
             <button class="dashboard-kpi" type="button" aria-pressed="false" data-period="monthly"><span>Mês</span><strong data-kpi-total="monthly">R$ 0,00</strong><small data-kpi-count="monthly">0 lançamentos</small></button>
           </div>
+          <div class="dashboard-panels">
           <article class="card dashboard-chart-card">
             <div class="dashboard-card-heading"><div><span class="dashboard-eyebrow" data-chart-eyebrow>RESUMO DIÁRIO</span><h2 data-chart-title>Gastos de Hoje</h2></div><div class="chart-heading-meta"><span class="expense-count" data-range-label hidden></span><span class="period-change" data-period-change hidden></span></div></div>
             <div class="dashboard-chart-wrap"><div id="dashboard-chart" class="dashboard-chart" aria-label="Gráfico dos gastos" role="img"></div><div class="chart-center-overlay" data-donut-center hidden><span data-donut-label>Total hoje</span><strong data-donut-value></strong></div></div>
             <p class="dashboard-hint" data-chart-hint hidden>Selecione uma barra para ver o detalhamento da semana.</p>
           </article>
-        </section>
-
-        <div class="card">
+          <article class="card dashboard-table-card">
 
           {% if success_message %}
             <p class="dashboard-toast" role="status" data-toast>{{ success_message }}</p>
@@ -102,7 +57,7 @@
               {% if db_error %}
                 <p>Indisponível</p>
               {% else %}
-                <span class="expense-count">{{ expense_count }} {{ "lançamento" if expense_count == 1 else "lançamentos" }}</span>
+                <span class="expense-count" data-table-count>{{ expense_count }} {{ "lançamento" if expense_count == 1 else "lançamentos" }}</span>
               {% endif %}
             </div>
             {% if not db_error %}
@@ -119,7 +74,7 @@
             {% endif %}
           </div>
 
-          <div class="table-wrapper">
+          <div class="table-tools-wrap">
             <div class="expense-table-tools" data-expense-tools>
               <label class="sr-only" for="expense-search">Buscar lançamento</label>
               <input id="expense-search" type="search" placeholder="Buscar por descrição..." data-expense-search autocomplete="off">
@@ -129,6 +84,8 @@
                 {% for value, label in category_labels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
               </select>
             </div>
+          </div>
+          <div class="table-wrapper">
             <table class="tabela-gastos">
               <thead>
                 <tr data-table-head-row><th class="column-date"><button type="button" class="table-sort" data-sort="date">Data <span aria-hidden="true"></span></button></th><th class="column-description">Descrição</th><th class="column-category">Categoria</th><th class="column-value"><button type="button" class="table-sort" data-sort="amount">Valor <span aria-hidden="true"></span></button></th><th class="column-actions">Ações</th></tr>
@@ -181,7 +138,9 @@
             </table>
           </div>
 
-        </div>
+          </article>
+          </div>
+        </section>
 
       </div>
     </main>
@@ -221,7 +180,7 @@
   </dialog>
 
   <script src="{{ url_for('static', filename='js/current_date.js') }}" defer></script>
-  <script src="{{ url_for('static', filename='js/mobile_menu.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard_shortcut.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/delete_confirmation.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/expense_edit_modal.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/expense_table_filter.js') }}" defer></script>
