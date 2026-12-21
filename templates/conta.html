@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Leaf Trail | Minha Conta</title>
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="account-page">
+  <header class="top-header account-header">
+    <div class="account-header-main">
+      <a class="back-link" href="{{ url_for('dashboard') }}" aria-label="Voltar ao dashboard"><i class="fa-solid fa-arrow-left" aria-hidden="true"></i></a>
+      <a class="brand" href="{{ url_for('dashboard') }}" aria-label="Leaf Trail, dashboard"><span class="logo-icon" aria-hidden="true"><img src="{{ url_for('static', filename='folha.svg') }}" alt=""></span><strong>Leaf Trail</strong></a>
+      <h1 class="account-title">Minha Conta</h1>
+    </div>
+    <div class="header-actions"><span class="account-header-status">Perfil ativo</span><button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false"><i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i></button></div>
+  </header>
+  {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="account-alert" role="status">{% for category, message in messages %}<p role="{{ 'alert' if category == 'error' else 'status' }}">{{ message }}</p>{% endfor %}</div>{% endif %}{% endwith %}
+  <main class="account-main">
+    <div class="account-cards">
+      <section class="account-card account-summary" aria-labelledby="summary-title"><div class="account-avatar" aria-hidden="true">{{ user_initials }}</div><div><h2 id="summary-title">{{ current_user.nome }}</h2><p>{{ current_user.email }}</p><span class="account-badge">Perfil ativo</span></div></section>
+      <section class="account-card" aria-labelledby="profile-title"><h2 id="profile-title">Dados do Perfil</h2><form class="account-form" action="{{ url_for('conta_nome') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="account-field"><label for="account-name">Nome</label><input id="account-name" name="nome" type="text" autocomplete="name" required maxlength="120" value="{{ current_user.nome }}"></div><button class="account-secondary-action" type="submit">Salvar Nome</button></form></section>
+      <section class="account-card" aria-labelledby="security-title"><h2 id="security-title">Acesso e Segurança</h2><div class="account-tabs" role="tablist" aria-label="Acesso e Segurança"><button class="account-tab" id="tab-email" role="tab" type="button" data-account-tab="email" aria-controls="panel-email" aria-selected="{{ 'true' if (active_tab|default('email')) == 'email' else 'false' }}">Trocar E-mail</button><button class="account-tab" id="tab-password" role="tab" type="button" data-account-tab="password" aria-controls="panel-password" aria-selected="{{ 'true' if (active_tab|default('email')) == 'password' else 'false' }}">Senha</button></div>
+        <div id="panel-email" role="tabpanel" tabindex="0" aria-labelledby="tab-email" {% if (active_tab|default('email')) != 'email' %}hidden{% endif %}><form class="account-form" action="{{ url_for('conta_email') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="account-field"><label for="current-email">E-mail atual</label><input id="current-email" type="email" value="{{ current_user.email }}" readonly></div><div class="account-field"><label for="new-email">Novo e-mail</label><input id="new-email" name="email" type="email" autocomplete="email" placeholder="seu@email.com" maxlength="255" required></div><div class="account-field"><label for="email-password">Senha atual</label><div class="password-wrap"><input id="email-password" name="senha_atual" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div></div><button type="submit">Atualizar E-mail</button></form></div>
+        <div id="panel-password" role="tabpanel" tabindex="0" aria-labelledby="tab-password" {% if (active_tab|default('email')) != 'password' %}hidden{% endif %}><form class="account-form" action="{{ url_for('conta_senha') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="account-field"><label for="current-password">Senha atual</label><div class="password-wrap"><input id="current-password" name="senha_atual" type="password" autocomplete="current-password" required><button class="password-toggle" type="button" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div></div><div class="account-field"><label for="new-password">Nova senha</label><div class="password-wrap"><input id="new-password" name="nova_senha" type="password" autocomplete="new-password" required><button class="password-toggle" type="button" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div></div><div class="account-field"><label for="confirm-password">Confirmar nova senha</label><div class="password-wrap"><input id="confirm-password" name="confirmar_senha" type="password" autocomplete="new-password" required><button class="password-toggle" type="button" aria-label="Mostrar senha" aria-pressed="false"><i class="fa-solid fa-eye" aria-hidden="true"></i></button></div></div><button type="submit">Atualizar Senha</button></form></div>
+      </section>
+    </div>
+    <form class="account-logout" action="{{ url_for('logout') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Sair</button></form>
+  </main>
+  <script src="{{ url_for('static', filename='js/account.js') }}" defer></script>
+</body>
+</html>
