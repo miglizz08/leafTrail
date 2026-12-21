@@ -5,6 +5,7 @@ import os
 import re
 import secrets
 import smtplib
+import unicodedata
 from urllib.parse import urlsplit
 from datetime import timezone
 from collections import defaultdict
@@ -16,7 +17,7 @@ from io import BytesIO, StringIO
 from xml.sax.saxutils import escape
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from flask import Flask, Response, abort, jsonify, redirect, render_template, request, session, url_for
+from flask import Flask, Response, abort, flash, jsonify, redirect, render_template, request, session, url_for
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -42,6 +43,9 @@ from database.connection import (
 )
 
 DB_EXCEPTIONS = (*DATABASE_ERRORS, DatabaseConfigurationError)
+MAX_NAME_LENGTH = 120
+MAX_EMAIL_LENGTH = 255
+MIN_PASSWORD_LENGTH = 8
 
 
 app = Flask(__name__)
@@ -144,6 +148,42 @@ def current_user():
         ).fetchone()
     finally:
         connection.close()
+
+
+def normalize_name(value):
+    """Normalize a display name while rejecting control characters."""
+    value = str(value or "").strip()
+    if any(unicodedata.category(character) in {"Cc", "Cf"} for character in value):
+        return None
+    return " ".join(value.split())
+
+
+def validate_name(value):
+    name = normalize_name(value)
+    if name is None or not 2 <= len(name) <= MAX_NAME_LENGTH:
+        return None
+    return name
+
+
+def normalize_email(value):
+    return str(value or "").strip().lower()
+
+
+def valid_email(value):
+    return len(value) <= MAX_EMAIL_LENGTH and bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value))
+
+
+def valid_password(value):
+    return len(value) >= MIN_PASSWORD_LENGTH
+
+
+def user_initials(name):
+    parts = (name or "").strip().split()
+    if not parts:
+        return "?"
+    if len(parts) == 1:
+        return parts[0][:2].upper()
+    return f"{parts[0][0]}{parts[-1][0]}".upper()
 
 
 def login_required(view):
@@ -321,14 +361,14 @@ def login():
 def register():
     error = None
     if request.method == "POST":
-        name = request.form.get("nome", "").strip()
-        email = request.form.get("email", "").strip().lower()
+        name = validate_name(request.form.get("nome", ""))
+        email = normalize_email(request.form.get("email", ""))
         password = request.form.get("senha", "")
-        if len(name) < 2 or len(name) > 120:
+        if name is None:
             error = "Informe seu nome."
-        elif not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        elif not valid_email(email):
             error = "Informe um e-mail válido."
-        elif len(password) < 8:
+        elif not valid_password(password):
             error = "A senha deve ter pelo menos 8 caracteres."
         else:
             connection = get_connection(app.config["DATABASE_PATH"])
@@ -401,6 +441,113 @@ def reset_password(token):
 def logout():
     session.clear()
     return redirect(url_for("login"))
+
+
+@app.route("/conta")
+@login_required
+def conta():
+    user = current_user()
+    active_tab = request.args.get("active_tab", request.args.get("tab", "email"))
+    if active_tab not in {"email", "password"}:
+        active_tab = "email"
+    return render_template("conta.html", current_user=user,
+                           user_initials=user_initials(user["nome"]),
+                           active_tab=active_tab)
+
+
+def _account_redirect(tab):
+    return redirect(url_for("conta", active_tab=tab))
+
+
+@app.route("/conta/nome", methods=["POST"])
+@login_required
+def conta_nome():
+    name = validate_name(request.form.get("nome", ""))
+    if name is None:
+        flash("Informe um nome válido, com até 120 caracteres e sem caracteres de controle.", "error")
+        return _account_redirect("email")
+    connection = get_connection(app.config["DATABASE_PATH"])
+    try:
+        connection.execute("UPDATE usuarios SET nome = ? WHERE id = ?", (name, session["user_id"]))
+        connection.commit()
+    finally:
+        connection.close()
+    flash("Nome atualizado com sucesso.", "success")
+    return _account_redirect("email")
+
+
+def _authenticated_user_with_hash():
+    connection = get_connection(app.config["DATABASE_PATH"])
+    try:
+        user = connection.execute(
+            "SELECT id, email, nome, senha_hash FROM usuarios WHERE id = ?",
+            (session["user_id"],),
+        ).fetchone()
+    except Exception:
+        connection.close()
+        raise
+    return user, connection
+
+
+@app.route("/conta/email", methods=["POST"])
+@login_required
+def conta_email():
+    new_email = normalize_email(request.form.get("novo_email", request.form.get("email", "")))
+    current_password = request.form.get("senha_atual", "")
+    user, connection = _authenticated_user_with_hash()
+    try:
+        if user is None or not check_password_hash(user["senha_hash"], current_password):
+            flash("A senha atual está incorreta.", "error")
+        elif not valid_email(new_email):
+            flash("Informe um e-mail válido, com até 255 caracteres.", "error")
+        elif new_email == user["email"].lower():
+            flash("Informe um e-mail diferente do atual.", "error")
+        elif connection.execute(
+            "SELECT id FROM usuarios WHERE LOWER(email) = ? AND id != ?",
+            (new_email, user["id"]),
+        ).fetchone() is not None:
+            flash("Este e-mail já está cadastrado.", "error")
+        else:
+            try:
+                connection.execute("UPDATE usuarios SET email = ? WHERE id = ?", (new_email, user["id"]))
+                connection.commit()
+            except INTEGRITY_ERRORS:
+                connection.rollback()
+                flash("Este e-mail já está cadastrado.", "error")
+            else:
+                flash("E-mail atualizado com sucesso.", "success")
+    finally:
+        connection.close()
+    return _account_redirect("email")
+
+
+@app.route("/conta/senha", methods=["POST"])
+@login_required
+def conta_senha():
+    current_password = request.form.get("senha_atual", "")
+    new_password = request.form.get("nova_senha", "")
+    confirmation = request.form.get("confirmar_senha", "")
+    user, connection = _authenticated_user_with_hash()
+    try:
+        message = None
+        if user is None or not check_password_hash(user["senha_hash"], current_password):
+            message = "A senha atual está incorreta."
+        elif not valid_password(new_password):
+            message = "A senha deve ter pelo menos 8 caracteres."
+        elif new_password != confirmation:
+            message = "A confirmação da senha não confere."
+        elif check_password_hash(user["senha_hash"], new_password):
+            message = "A nova senha deve ser diferente da atual."
+        else:
+            connection.execute(
+                "UPDATE usuarios SET senha_hash = ? WHERE id = ?",
+                (generate_password_hash(new_password), user["id"]),
+            )
+            connection.commit()
+        flash(message or "Senha atualizada com sucesso.", "error" if message else "success")
+    finally:
+        connection.close()
+    return _account_redirect("password")
 
 
 @app.template_filter("brl")
