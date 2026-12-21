@@ -96,7 +96,7 @@
       return;
     }
 
-    head.innerHTML = '<th class="column-date"><button type="button" class="table-sort" data-sort="date">Data <span aria-hidden="true"></span></button></th><th>Descrição</th><th>Categoria</th><th class="column-value"><button type="button" class="table-sort" data-sort="amount">Valor <span aria-hidden="true"></span></button></th><th class="column-actions">Ações</th>';
+    head.innerHTML = '<th class="column-date"><button type="button" class="table-sort" data-sort="date">Data <span aria-hidden="true"></span></button></th><th class="column-description">Descrição</th><th class="column-category">Categoria</th><th class="column-value"><button type="button" class="table-sort" data-sort="amount">Valor <span aria-hidden="true"></span></button></th><th class="column-actions">Ações</th>';
     data.expenses.forEach((expense) => {
       const row = document.createElement("tr");
       row.dataset.expenseRow = "";
@@ -107,9 +107,23 @@
       const expenseDate = expense.date.split("-").reverse().join("/");
       row.innerHTML = '<td class="column-date"></td><td class="description-cell"></td><td class="column-category"></td><td class="valor"></td><td class="acoes"></td>';
       row.cells[0].textContent = expenseDate;
-      row.cells[1].textContent = expense.description;
+      const description = document.createElement("span");
+      description.className = "expense-description";
+      description.textContent = expense.description;
+      const mobileMeta = document.createElement("span");
+      mobileMeta.className = "mobile-expense-meta";
+      const mobileDate = document.createElement("time");
+      mobileDate.textContent = expenseDate;
+      const mobileCategory = document.createElement("span");
+      mobileCategory.className = "badge-simples";
+      mobileCategory.dataset.category = expense.category;
+      mobileCategory.textContent = expense.category_label;
+      setCategoryBadgeColor(mobileCategory, expense.category);
+      mobileMeta.append(mobileDate, mobileCategory);
+      row.cells[1].append(description, mobileMeta);
       const categoryBadge = document.createElement("span");
       categoryBadge.className = "badge-simples";
+      categoryBadge.dataset.category = expense.category;
       categoryBadge.textContent = expense.category_label;
       setCategoryBadgeColor(categoryBadge, expense.category);
       row.cells[2].append(categoryBadge);
@@ -146,6 +160,17 @@
     const tooltipTheme = document.documentElement.dataset.theme === "light" ? "light" : "dark";
     const hasChartData = data.chart.some((item) => Number(item.value) > 0);
     const chartData = hasChartData ? data.chart : [];
+    const monthLabels = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+    const chartLabels = state.period === "monthly"
+      ? chartData.map((item) => {
+        const month = Number(String(item.label).match(/(?:^|-)(\d{1,2})$/)?.[1]);
+        return month >= 1 && month <= 12 ? monthLabels[month - 1] : item.label;
+      })
+      : chartData.map((item) => item.label);
+    const weeklyLabels = chartData.map((item, index) => {
+      const match = String(item.label).match(/^Sem\s*(\d+)/i);
+      return { display: match ? `Sem ${match[1]}` : `Sem ${index + 1}`, original: item.label };
+    });
     document.querySelector(".dashboard-chart-wrap").classList.toggle("is-empty", !hasChartData);
     const shared = {
       chart: { type: state.period === "daily" ? "donut" : state.period === "weekly" ? "bar" : "area", height: hasChartData ? Math.max(260, Math.min(340, chartElement.clientWidth || 290)) : 164, width: "100%", background: "transparent", foreColor: chartText, toolbar: { show: false }, animations: { enabled: true, speed: 350 }, events: {
@@ -163,9 +188,9 @@
       const colorsByLabel = new Map(data.categories.map((category) => [category.label, categoryColor(category.key)]));
       options = { ...shared, colors: dailyChart.map((item) => colorsByLabel.get(item.label) || categoryColor("outros")), series: dailyChart.map((item) => item.value), labels: dailyChart.map((item) => item.label), legend: { position: "bottom", fontSize: "13px", fontWeight: 500, formatter: (name, opts) => `${name} · ${formatter.format(opts.w.globals.series[opts.seriesIndex])}${opts.w.globals.series.length === 1 ? " · 100%" : ""}`, labels: { colors: chartText }, markers: { radius: 8 } }, stroke: { width: 3, colors: [themeValue("--bg-surface")] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
     } else if (state.period === "weekly") {
-      options = { ...shared, colors: chartData.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : themeValue("--accent-chart-muted")), series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 10, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
+      options = { ...shared, colors: chartData.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : themeValue("--accent-chart-muted")), series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: weeklyLabels.map((item) => item.display), axisBorder: { show: false }, axisTicks: { show: false } }, tooltip: { ...shared.tooltip, x: { formatter: (_value, opts) => weeklyLabels[opts.dataPointIndex]?.original || _value } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 10, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
     } else {
-      options = { ...shared, colors: [BRAND_PURPLE], series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), crosshairs: { show: true, stroke: { color: themeValue("--accent-chart-crosshair"), width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3, colors: [BRAND_PURPLE] }, markers: { size: 0, colors: [BRAND_PURPLE], strokeColors: themeValue("--bg-surface"), strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, tooltip: { ...shared.tooltip, marker: { show: true, fillColors: [BRAND_PURPLE] } }, fill: { type: "solid", opacity: 0.18, colors: [BRAND_PURPLE] }, legend: { show: false } };
+      options = { ...shared, colors: [BRAND_PURPLE], series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartLabels, crosshairs: { show: true, stroke: { color: themeValue("--accent-chart-crosshair"), width: 1, dashArray: 4 } }, axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, stroke: { curve: "smooth", width: 3, colors: [BRAND_PURPLE] }, markers: { size: 0, colors: [BRAND_PURPLE], strokeColors: themeValue("--bg-surface"), strokeWidth: 3, hover: { size: 8, sizeOffset: 3 } }, tooltip: { ...shared.tooltip, marker: { show: true, fillColors: [BRAND_PURPLE] } }, fill: { type: "solid", opacity: 0.18, colors: [BRAND_PURPLE] }, legend: { show: false } };
     }
 
     if (state.chart) state.chart.destroy();
