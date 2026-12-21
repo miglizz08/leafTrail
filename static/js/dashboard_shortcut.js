@@ -6,7 +6,11 @@
     const target = event.target;
     if (target instanceof Element && (target.closest("input, textarea, select, [contenteditable='true']") || target.isContentEditable)) return;
     if (document.querySelector("dialog[open]")) return;
+    if ([...document.querySelectorAll(".expense-modal, [role='dialog']")].some((overlay) => {
+      const style = getComputedStyle(overlay);
+      return !overlay.hidden && overlay.getAttribute("aria-hidden") !== "true" && style.display !== "none" && style.visibility !== "hidden" && Number(style.opacity) > 0;
+    })) return;
     event.preventDefault();
-    window.location.assign(addExpense.href);
+    document.dispatchEvent(new CustomEvent("leaftrail:open-new-expense"));
   });
 })();

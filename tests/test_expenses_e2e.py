@@ -51,11 +51,12 @@ def test_user_can_create_edit_and_delete_expense(live_app):
             expect(page.get_by_text("Almoço de teste")).to_be_visible()
             expect(page.get_by_text("R$ 35,50").first).to_be_visible()
 
-            page.get_by_role("link", name="Editar gasto").click()
-            expect(page.get_by_role("heading", name="Editar Gasto")).to_be_visible()
-            page.locator("#descricao").fill("Almoço atualizado")
-            page.locator("#valor").fill("42,00")
-            page.get_by_role("button", name="Atualizar Gasto").click()
+            page.get_by_role("button", name="Editar gasto").click()
+            edit_dialog = page.get_by_role("dialog", name="Editar Gasto")
+            expect(edit_dialog).to_be_visible()
+            edit_dialog.locator("#edit-description").fill("Almoço atualizado")
+            edit_dialog.locator("#edit-amount").fill("42.00")
+            edit_dialog.get_by_role("button", name="Salvar Alterações").click()
             expect(page.get_by_text("Almoço atualizado")).to_be_visible()
             expect(page.get_by_role("cell", name="R$ 42,00")).to_be_visible()
 
