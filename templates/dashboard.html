@@ -78,7 +78,7 @@
             <div class="expense-table-tools" data-expense-tools>
               <label class="sr-only" for="expense-search">Buscar lançamento</label>
               <input id="expense-search" type="search" placeholder="Buscar por descrição..." data-expense-search autocomplete="off">
-              <label class="sr-only" for="expense-category-filter">Filtrar categoria</label>
+              <label for="expense-category-filter">Categoria</label>
               <select id="expense-category-filter" data-expense-category-filter>
                 <option value="">Todas</option>
                 {% for value, label in category_labels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}
@@ -98,11 +98,11 @@
                 {% elif expenses %}
                 {% for expense in expenses %}
                 <tr data-expense-row data-description="{{ expense.descricao or '' }}" data-category="{{ expense.categoria }}" data-amount="{{ expense.valor }}" data-date="{{ expense.data.isoformat() }}">
-                  <td class="column-date"><time>{{ expense.data | expense_date }}</time></td>
+                  <td class="column-date"><time>{{ expense.data.strftime('%d/%m/%Y') }}</time></td>
                   <td class="description-cell">
                     <span class="expense-description">{{ expense.descricao or "Sem descrição" }}</span>
                     <span class="mobile-expense-meta">
-                      <time>{{ expense.data | expense_date }}</time>
+                      <time>{{ expense.data.strftime('%d/%m/%Y') }}</time>
                       <span class="badge-simples" data-category="{{ expense.categoria }}">{{ category_labels.get(expense.categoria, expense.categoria) }}</span>
                     </span>
                   </td>
@@ -146,6 +146,19 @@
     </main>
   </div>
 
+  <div class="expense-modal" data-new-expense-modal hidden>
+    <form class="expense-modal-card" id="new-expense-form" action="{{ url_for('novo_gasto') }}" method="post" novalidate>
+      <div class="edit-dialog-heading"><h2>Novo Gasto</h2><button class="dialog-close" type="button" data-new-expense-close aria-label="Fechar">&times;</button></div>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="new-description">Descrição</label><input id="new-description" name="descricao" type="text" maxlength="255" required>
+      <label for="new-amount">Valor (R$)</label><input id="new-amount" name="valor" type="text" inputmode="decimal" required>
+      <label for="new-category">Categoria</label><select id="new-category" name="categoria" required>{% for value, label in category_labels.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <label for="new-date">Data</label><input id="new-date" name="data" type="date" value="{{ today if today is defined else '' }}" required>
+      <p class="form-message form-message-error" data-new-expense-error hidden></p>
+      <div class="edit-dialog-actions"><button class="btn btn-cancel" type="button" data-new-expense-close>Cancelar</button><button class="btn btn-save" type="submit">Salvar Gasto</button></div>
+    </form>
+  </div>
+
   <dialog class="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description">
     <form method="dialog" class="delete-dialog-content">
       <span class="delete-dialog-icon" aria-hidden="true"><i class="fa-solid fa-trash"></i></span>
@@ -181,6 +194,7 @@
 
   <script src="{{ url_for('static', filename='js/current_date.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard_shortcut.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/new_expense_modal.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/delete_confirmation.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/expense_edit_modal.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/expense_table_filter.js') }}" defer></script>

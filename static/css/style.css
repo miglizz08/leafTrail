@@ -1327,7 +1327,7 @@ select option {
 /* Compact horizontal authenticated dashboard */
 .layout { display: block; min-height: 100vh; }
 .main-content { width: 100%; min-width: 0; }
-.top-header { box-sizing: border-box; width: 100%; max-width: 1160px; min-height: 80px; padding: 16px 24px; margin: 0 auto; gap: 24px; }
+.top-header { box-sizing: border-box; width: 100%; max-width: 1360px; min-height: 80px; padding: 24px 32px; margin: 0 auto; gap: 24px; }
 .brand { display: inline-flex; min-width: 0; align-items: center; gap: 8px; color: var(--text-primary); text-decoration: none; white-space: nowrap; }
 .brand strong { font-size: 18px; }
 .brand .logo-icon { width: 40px; height: 40px; flex: 0 0 40px; }
@@ -1335,11 +1335,11 @@ select option {
 .header-actions { flex: 0 0 auto; gap: 8px; }
 .dashboard-add { display: inline-flex; width: auto; height: 40px; flex: 0 0 auto !important; align-items: center; gap: 8px; padding: 0 16px; border-radius: 10px; font-size: 14px; }
 .dashboard-add kbd { margin-left: 4px; padding: 2px 6px; border: 1px solid currentColor; border-radius: 4px; font: inherit; font-size: 11px; opacity: .8; }
-.content-area.dashboard-content-area { box-sizing: border-box; width: 100%; max-width: 1160px; padding: 24px; margin: 0 auto; align-items: stretch; gap: 16px; }
+.content-area.dashboard-content-area { box-sizing: border-box; width: 100%; max-width: 1360px; padding: 24px 32px; margin: 0 auto; align-items: stretch; gap: 16px; }
 .dashboard-view { display: contents; width: 100%; max-width: none; }
 .dashboard-kpis { gap: 16px; }
 .dashboard-kpi { min-height: 104px; gap: 8px; padding: 16px; border-radius: 10px; }
-.dashboard-panels { display: grid; grid-template-columns: minmax(300px, 340px) minmax(0, 1fr); gap: 24px; align-items: start; width: 100%; }
+.dashboard-panels { display: grid; grid-template-columns: minmax(320px, 1fr) minmax(0, 2fr); gap: 24px; align-items: stretch; width: 100%; }
 .dashboard-chart-card, .dashboard-table-card { box-sizing: border-box; width: 100%; min-width: 0; padding: 16px; border-radius: 10px; }
 .dashboard-chart-card { transition: opacity 150ms ease; }
 .dashboard-table-card { overflow: visible; }
@@ -1349,6 +1349,7 @@ select option {
 .table-wrapper { width: 100%; overflow-x: auto; }
 .tabela-gastos { min-width: 640px; }
 .tabela-gastos th.column-value, .tabela-gastos td.valor { text-align: right; font-variant-numeric: tabular-nums; }
+.tabela-gastos th.column-date, .tabela-gastos td.column-date { width: 112px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tabela-gastos th.column-actions, .tabela-gastos td.acoes { padding-right: 24px; text-align: right; white-space: nowrap; }
 .table-sort span { color: var(--accent-primary); white-space: nowrap; }
 .dashboard-content-area :focus-visible, .top-header :focus-visible { outline: 2px solid var(--accent-primary); outline-offset: 3px; }
@@ -1377,3 +1378,59 @@ select option {
   .dashboard-add span { font-size: 13px; }
 }
 .dashboard-chart-card.is-loading { opacity: .72; }
+
+/* The dedicated expense route reuses the authenticated horizontal shell. */
+.expense-page .new-auth-header { display: flex; }
+.expense-page .content-area { width: 100%; max-width: 1360px; padding: 24px 32px; margin: 0 auto; }
+.expense-modal[hidden] { display: none; }
+.expense-modal { position: fixed; z-index: 1000; inset: 0; display: flex; width: 100%; height: 100vh; height: 100dvh; align-items: center; justify-content: center; padding: 16px; background: rgba(0, 0, 0, .58); }
+.expense-modal-card { width: 100%; max-width: 480px; max-height: calc(100dvh - 32px); overflow-y: auto; padding: 24px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-card); }
+.expense-modal-card label { display: block; margin: 16px 0 8px; color: var(--text-secondary); font-size: 13px; font-weight: 600; }
+.expense-modal-card input, .expense-modal-card select, .edit-dialog-content input, .edit-dialog-content select { box-sizing: border-box; width: 100%; min-height: 44px; padding: 8px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-surface-subtle); color: var(--text-primary); }
+.expense-modal-card select, .edit-dialog-content select { appearance: none; padding-right: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23A1A1AA' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; background-size: 16px; cursor: pointer; }
+.expense-modal-card input:focus, .expense-modal-card select:focus, .expense-modal-card textarea:focus,
+.edit-dialog-content input:focus, .edit-dialog-content select:focus, .edit-dialog-content textarea:focus,
+.delete-dialog-content input:focus, .delete-dialog-content select:focus, .delete-dialog-content textarea:focus {
+  border-color: var(--accent-primary);
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 2px var(--accent-primary);
+}
+.expense-modal-card :is(button, a, [tabindex]):focus-visible,
+.edit-dialog-content :is(button, a, [tabindex]):focus-visible,
+.delete-dialog-content :is(button, a, [tabindex]):focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px var(--accent-primary);
+}
+.expense-modal-card .btn-save:focus-visible,
+.edit-dialog-content .btn-save:focus-visible,
+.delete-dialog-content .btn-danger:focus-visible {
+  box-shadow: 0 0 0 2px var(--bg-card, #111118), 0 0 0 4px #8B5CF6;
+}
+@media (max-width: 767px) {
+  .expense-page .content-area { padding: 16px; }
+  .expense-page .new-auth-header { display: grid; }
+}
+
+/* Dashboard scale: preserve usable type and chart proportions across wide screens. */
+html, body { font-size: 16px; }
+.dashboard-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.dashboard-kpi { min-width: 0; font-size: .875rem; }
+.dashboard-kpi span, .dashboard-kpi small { font-size: .8125rem; }
+.dashboard-kpi strong { font-size: clamp(1rem, 1.6vw, 1.5rem); font-variant-numeric: tabular-nums; }
+.dashboard-chart-card { min-width: 0; }
+.dashboard-chart-wrap { width: 100%; max-width: 340px; min-height: 260px; aspect-ratio: 1 / 1; margin-inline: auto; }
+.dashboard-chart { width: 100%; min-height: 0; height: 100%; }
+.apexcharts-canvas, .apexcharts-svg { max-width: 100%; }
+.apexcharts-legend { gap: 8px; }
+.apexcharts-legend-series { display: inline-flex !important; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.apexcharts-legend-marker { flex-shrink: 0; }
+.expense-table-tools > label:not(.sr-only) { color: var(--text-secondary); font-size: .8125rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 1023px) {
+  .dashboard-panels { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .dashboard-chart-wrap { width: min(100%, 340px); }
+}
+@media (max-width: 767px) {
+  .top-header { padding: 16px; }
+  .content-area.dashboard-content-area { padding: 16px; }
+}

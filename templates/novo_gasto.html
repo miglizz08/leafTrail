@@ -9,62 +9,19 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
-<body>
+<body class="expense-page">
 
   <div class="layout">
 
-    <header class="mobile-header">
-      <div class="logo">
-        <div class="logo-icon" aria-hidden="true">
-          <img src="{{ url_for('static', filename='folha.svg') }}" alt="">
-        </div>
-        <strong>Leaf Trail</strong>
-      </div>
-      <button class="menu-toggle" type="button" aria-label="Abrir menu" aria-expanded="false" aria-controls="primary-navigation">
-        <i class="fa-solid fa-bars" aria-hidden="true"></i>
-      </button>
-    </header>
-    
-    <aside class="sidebar" id="primary-navigation">
-<div class="logo">
-  <!-- Ícone SVG direto no código (Sem precisar de imagem) -->
-  <div class="logo-icon">
-    <img src="{{ url_for('static', filename='folha.svg') }}" alt="">
-  </div>
-  <div>
-    <strong>Leaf Trail</strong>
-  </div>
-</div>
-      
-      <nav class="menu">
-        <a href="/"><i class="fa-solid fa-chart-simple"></i> Dashboard</a>
-        <a href="/novo-gasto" class="active"><i class="fa-solid fa-plus"></i> Novo Gasto</a>
-      </nav>
-
-      <div class="dica">
-        <small>Dica rápida</small>
-        <p>Mantenha seus gastos atualizados.</p>
-        <span>Leva menos de um minuto para registrar.</span>
-      </div>
-    </aside>
-
     <main class="main-content">
-      
-      <header class="top-header">
-        <div>
-          <div class="tag"><span></span> Lançamentos</div>
-          <h1>{{ "Editar Gasto" if is_edit else "Novo Gasto" }}</h1>
-        </div>
+      <header class="top-header new-auth-header">
+        <a class="brand" href="{{ url_for('dashboard') }}" aria-label="Leaf Trail, dashboard"><span class="logo-icon" aria-hidden="true"><img src="{{ url_for('static', filename='folha.svg') }}" alt=""></span><strong>Leaf Trail</strong></a>
         <div class="header-actions">
-          <div class="data-topo">
-            <i class="fa-regular fa-calendar"></i> <time data-current-date></time>
-          </div>
-          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Ativar tema claro">
-            <i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i>
-          </button>
+          <a href="{{ url_for('novo_gasto') }}" class="dashboard-add" aria-label="Novo gasto"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Novo Gasto</span><kbd>N</kbd></a>
+          <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Ativar tema claro"><i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i></button>
+          <form method="post" action="{{ url_for('logout') }}" class="logout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="dashboard-export logout-button" aria-label="Sair da conta">Sair</button></form>
         </div>
       </header>
-
       <div class="content-area">
         
         <div class="card expense-form-card">
