@@ -17,6 +17,7 @@
       <header class="top-header new-auth-header">
         <a class="brand" href="{{ url_for('dashboard') }}" aria-label="Leaf Trail, dashboard"><span class="logo-icon" aria-hidden="true"><img src="{{ url_for('static', filename='folha.svg') }}" alt=""></span><strong>Leaf Trail</strong></a>
         <div class="header-actions">
+          <a href="{{ url_for('conta') }}" class="header-account-link" aria-label="Minha Conta" title="Minha Conta"><i class="fa-solid fa-user" aria-hidden="true"></i><span class="sr-only">Minha Conta</span></a>
           <a href="{{ url_for('novo_gasto') }}" class="dashboard-add" aria-label="Novo gasto"><i class="fa-solid fa-plus" aria-hidden="true"></i><span>Novo Gasto</span><kbd>N</kbd></a>
           <button class="theme-toggle" type="button" data-theme-toggle aria-label="Alternar tema claro e escuro" aria-pressed="false" title="Ativar tema claro"><i class="fa-solid fa-sun" data-theme-icon aria-hidden="true"></i></button>
           <form method="post" action="{{ url_for('logout') }}" class="logout-form"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="dashboard-export logout-button" aria-label="Sair da conta">Sair</button></form>
