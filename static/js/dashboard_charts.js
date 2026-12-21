@@ -104,7 +104,7 @@
       row.dataset.category = expense.category;
       row.dataset.amount = expense.amount;
       row.dataset.date = expense.date;
-      const expenseDate = dateFormatter.format(new Date(`${expense.date}T00:00:00Z`));
+      const expenseDate = expense.date.split("-").reverse().join("/");
       row.innerHTML = '<td class="column-date"></td><td class="description-cell"></td><td class="column-category"></td><td class="valor"></td><td class="acoes"></td>';
       row.cells[0].textContent = expenseDate;
       row.cells[1].textContent = expense.description;
@@ -148,7 +148,7 @@
     const chartData = hasChartData ? data.chart : [];
     document.querySelector(".dashboard-chart-wrap").classList.toggle("is-empty", !hasChartData);
     const shared = {
-      chart: { type: state.period === "daily" ? "donut" : state.period === "weekly" ? "bar" : "area", height: hasChartData ? 290 : 164, background: "transparent", foreColor: chartText, toolbar: { show: false }, animations: { enabled: true, speed: 350 }, events: {
+      chart: { type: state.period === "daily" ? "donut" : state.period === "weekly" ? "bar" : "area", height: hasChartData ? Math.max(260, Math.min(340, chartElement.clientWidth || 290)) : 164, width: "100%", background: "transparent", foreColor: chartText, toolbar: { show: false }, animations: { enabled: true, speed: 350 }, events: {
         dataPointSelection: (_event, _context, config) => { if (state.period === "weekly" && config.dataPointIndex >= 0) { state.week = config.dataPointIndex + 1; loadPeriod("weekly", state.week); } },
       } },
       dataLabels: { enabled: false },
@@ -161,7 +161,7 @@
     if (state.period === "daily") {
       const dailyChart = Number(data.total) > 0 ? chartData : [];
       const colorsByLabel = new Map(data.categories.map((category) => [category.label, categoryColor(category.key)]));
-      options = { ...shared, colors: dailyChart.map((item) => colorsByLabel.get(item.label) || categoryColor("outros")), series: dailyChart.map((item) => item.value), labels: dailyChart.map((item) => item.label), legend: { position: "bottom", fontSize: "13px", fontWeight: 500, formatter: (name, opts) => `${name} · ${formatter.format(opts.w.globals.series[opts.seriesIndex])}`, labels: { colors: chartText }, markers: { radius: 8 } }, stroke: { width: 3, colors: [themeValue("--bg-surface")] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
+      options = { ...shared, colors: dailyChart.map((item) => colorsByLabel.get(item.label) || categoryColor("outros")), series: dailyChart.map((item) => item.value), labels: dailyChart.map((item) => item.label), legend: { position: "bottom", fontSize: "13px", fontWeight: 500, formatter: (name, opts) => `${name} · ${formatter.format(opts.w.globals.series[opts.seriesIndex])}${opts.w.globals.series.length === 1 ? " · 100%" : ""}`, labels: { colors: chartText }, markers: { radius: 8 } }, stroke: { width: 3, colors: [themeValue("--bg-surface")] }, plotOptions: { pie: { donut: { size: "75%", labels: { show: false } } } } };
     } else if (state.period === "weekly") {
       options = { ...shared, colors: chartData.map((_item, index) => index === state.week - 1 ? BRAND_PURPLE : themeValue("--accent-chart-muted")), series: [{ name: "Gastos", data: chartData.map((item) => item.value) }], xaxis: { categories: chartData.map((item) => item.label), axisBorder: { show: false }, axisTicks: { show: false } }, yaxis: { show: false }, plotOptions: { bar: { borderRadius: 10, columnWidth: "42%", distributed: true } }, states: { active: { filter: { type: "none" } }, hover: { filter: { type: "lighten", value: 0.08 } } }, legend: { show: false } };
     } else {
